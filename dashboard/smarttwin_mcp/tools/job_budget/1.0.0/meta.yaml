@@ -12,6 +12,7 @@ description: |
 tags: [koochainrun, budget, storage, disk, mode-own]
 transport: {kind: local, shell: /bin/bash, timeout_sec: 300}
 expose: catalog
+read_only: true
 examples:
   - title: registry_id 로
     args: {"registry_id": 42, "pilot": "/data/single/USER/pilot_campaign/output/Run_20260711_062815_d42360"}

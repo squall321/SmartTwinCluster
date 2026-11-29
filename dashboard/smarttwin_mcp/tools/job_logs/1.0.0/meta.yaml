@@ -48,6 +48,7 @@ transport:
   shell: /bin/bash
   timeout_sec: 30
 expose: catalog
+read_only: true
 examples:
   - title: registry_id로 조회 (기본 50줄)
     args: {registry_id: 42}

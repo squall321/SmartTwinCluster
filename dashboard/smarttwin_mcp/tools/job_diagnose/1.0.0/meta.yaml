@@ -4,6 +4,8 @@ summary: 실패 DOE 원인 진단 (KooChainRun diagnose) — LS-DYNA log 분석.
 description: |
   레지스트리에서 잡 찾아서 KooChainRun diagnose 호출. fail한 시뮬의 mes0000/d3hsp 로그
   분석해서 원인 카테고리화(license/memory/contact/timestep/...).
+  ⚠ 읽기 도구가 아니다 — scratch_run 캠페인(simulation_index_doe_*.json 이 있으면)은 KooChainRun 이 DOE별 index 를
+  병합해 simulation_index.json 을 다시 쓴다(pyKooCAE JobManager._load_simulation_index).
 tags: [diagnose, debug, failure, analysis, mode-own]
 aliases: [diagnose, why_failed, debug_job]
 transport: {kind: local, shell: /bin/bash, timeout_sec: 60}

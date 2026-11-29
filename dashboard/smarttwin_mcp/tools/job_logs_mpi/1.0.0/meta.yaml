@@ -87,6 +87,7 @@ transport:
   shell: /bin/bash
   timeout_sec: 60
 expose: catalog
+read_only: true
 examples:
   - title: registry_id 로 대표 랭크 조회 (기본 errors 하이라이트)
     args: {registry_id: 42}
