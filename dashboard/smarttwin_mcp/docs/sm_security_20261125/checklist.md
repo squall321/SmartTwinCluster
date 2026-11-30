@@ -19,3 +19,8 @@
 - [x] E2 — C6 표지 넷(23+1개, camelCase 시험)·C4 경계·R1 job_changes. P2(SDK 2.x)·C1·C7·R2 는 「할 차례」 — contract-answers.md
 - [x] 반영(11-27 21:47 UTC, 사용자 결정 「전부 한 번에」, 71 에 먼저 알림) — main d93017a5 → 1309cddf fast-forward·push, main 트리의 10-25 미커밋 생성 파일 5개 정리, dashboard_backend → smarttwin-mcp 재시작(도구 184·문제 0), dev 템플릿 /data/templates/official/simulation/smarttwin-tool.yaml 갱신(백업 scratchpad). live: 세션 없이 tools/list 24·job_status inputSchema·표지 넷·job_stop destructive·PAT 없는 job_changes 거절·옛 args 꼴·REST 비PAT 401
 - [ ] hwaxportal-71 에 착지 넷(push 해시·Drive·SIF sha256/캐시 열쇠·운영 수작업)
+
+## 판 고정 (8차, 2026-11-30 hwaxportal-71)
+- [ ] KooSlurm main 을 1f6ff863 에 둔다 — cae00 이 SmartTwin MCP 1f6ff863 을 깔았다는 답(8차 편지함 12-01 글 4절 6번)이 올 때까지.
+  운영은 헤드 사본을 git bundle 로 받아 그 사이 main 이 움직이면 글의 판과 어긋난다. 이 체크리스트 줄도 가지에만 두고 main 에 넣지 않는다.
+  해제: 위 답을 71 이 전하면 이 줄을 체크하고, 쌓인 가지 커밋을 main 에 넣기 전에 71 에 알린다.
