@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "a",
+    "b"
+  ],
+  "properties": {
+    "a": {
+      "type": "object",
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "registry_id"
+          ]
+        },
+        {
+          "required": [
+            "job_id"
+          ]
+        },
+        {
+          "required": [
+            "work_dir"
+          ]
+        }
+      ],
+      "properties": {
+        "registry_id": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "잡 제출 응답의 registry_id"
+        },
+        "job_id": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "pattern": "^[0-9]{1,12}$",
+          "minimum": 1,
+          "description": "잡의 Slurm job_id"
+        },
+        "work_dir": {
+          "type": "string",
+          "pattern": "^/.+",
+          "description": "잡 결과 폴더 절대경로(/data/single/<사용자>/ 아래)"
+        },
+        "run": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_./-]{1,256}$",
+          "description": "브리프 폴더를 고르는 이름 — Run 폴더 이름(Run_<시각>_<해시>) 또는 결과 폴더 기준 상대 경로. 하나로 안 정해지면 후보 목록을 돌려준다"
+        }
+      },
+      "description": "비교의 a 쪽 — 비교할 한쪽 — 잡(registry_id·job_id·work_dir 중 하나)과 run"
+    },
+    "b": {
+      "type": "object",
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "registry_id"
+          ]
+        },
+        {
+          "required": [
+            "job_id"
+          ]
+        },
+        {
+          "required": [
+            "work_dir"
+          ]
+        }
+      ],
+      "properties": {
+        "registry_id": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "잡 제출 응답의 registry_id"
+        },
+        "job_id": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "pattern": "^[0-9]{1,12}$",
+          "minimum": 1,
+          "description": "잡의 Slurm job_id"
+        },
+        "work_dir": {
+          "type": "string",
+          "pattern": "^/.+",
+          "description": "잡 결과 폴더 절대경로(/data/single/<사용자>/ 아래)"
+        },
+        "run": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_./-]{1,256}$",
+          "description": "브리프 폴더를 고르는 이름 — Run 폴더 이름(Run_<시각>_<해시>) 또는 결과 폴더 기준 상대 경로. 하나로 안 정해지면 후보 목록을 돌려준다"
+        }
+      },
+      "description": "비교의 b 쪽 — 비교할 한쪽 — 잡(registry_id·job_id·work_dir 중 하나)과 run"
+    }
+  }
+}

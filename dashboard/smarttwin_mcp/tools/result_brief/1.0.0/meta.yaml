@@ -1,0 +1,24 @@
+name: result_brief
+version: 1.0.0
+summary: 잡의 deep 후처리 결과를 AI 브리프로 요약 — 가장 나쁜 파트 순위(σ_vm·안전율), run 을 주면 그 런의 브리프와 파트 표.
+description: |
+  호출자 잡의 결과 폴더에서 deep 후처리 브리프(report.brief.json)를 찾아 결과를 요약한다(읽기 전용).
+  - run 없이: 브리프 있는 폴더 수, Run 폴더 중 브리프 없는 것, 가장 나쁜 파트 순위(worst — von_mises 와 safety_factor, 각 top 개).
+  - run 을 주면: 그 런의 브리프 마크다운(show)과 파트 표(parts — 응력 순).
+  # 돌려주는 꼴
+  답은 brief_query 의 answer 그대로, source[{file, sha256}] 와 quality(품질 코드 Q-*)를 함께 싣는다. 없는 값은 0 으로 채우지 않는다.
+  # 형제 도구
+  - 파트 하나·이력·사건은 result_query, 두 런 비교는 result_compare(catalog_run 으로).
+  - 잡 상태·각도별 Run 폴더는 job_status(runs: true).
+  ⚠ 후처리 SmartTwinPostprocessor v57 이상으로 deep 후처리한 런에만 report.brief.json 이 있다. 옛 런은
+  job_postprocess(mode=deep)로 다시 만들 것. 헤드 SIF 에 brief_query 가 없으면 postprocessor_outdated 로 거절한다.
+  잡은 호출자(PAT) 본인 것만(/data/single/<사용자>/ 안). 경로를 직접 받지 않는다.
+tags: [result, brief, deep, postprocess, query, mode-own]
+transport: {kind: local, shell: /bin/bash, timeout_sec: 180}
+expose: direct
+read_only: true
+examples:
+  - title: 잡 전체 요약
+    args: {"registry_id": 42}
+  - title: 한 런의 브리프
+    args: {"registry_id": 42, "run": "Run_20260711_062815_d42360"}

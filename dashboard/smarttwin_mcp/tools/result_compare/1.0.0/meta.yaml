@@ -1,0 +1,20 @@
+name: result_compare
+version: 1.0.0
+summary: 두 런(같은 잡 또는 다른 잡)의 deep 결과 브리프 비교 — 같은 파트의 σ_vm·ε_p·변위·안전율 {a, b, diff}.
+description: |
+  a·b 를 각각 잡과 run 으로 고른다(둘 다 호출자 본인 잡이어야 한다). brief_query compare 를 부른다(읽기 전용).
+  답: 파트마다 {a, b, diff}, only_a·only_b, 런 머리, 품질 코드 a·b.
+  # 형제 도구
+  - 잡 하나의 요약은 result_brief, 파트 하나·이력은 result_query.
+  ⚠ 후처리 SmartTwinPostprocessor v57 이상으로 deep 후처리한 런에만 report.brief.json 이 있다. 옛 런은
+  job_postprocess(mode=deep)로 다시 만들 것. 헤드 SIF 에 brief_query 가 없으면 postprocessor_outdated 로 거절한다.
+  잡은 호출자(PAT) 본인 것만(/data/single/<사용자>/ 안). 경로를 직접 받지 않는다.
+tags: [result, brief, deep, postprocess, query, mode-own]
+transport: {kind: local, shell: /bin/bash, timeout_sec: 120}
+expose: catalog
+read_only: true
+examples:
+  - title: 같은 잡의 두 런
+    args: {"a": {"registry_id": 42, "run": "Run_20260711_062815_d42360"}, "b": {"registry_id": 42, "run": "Run_20260711_063152_c94311"}}
+  - title: 두 리비전 잡
+    args: {"a": {"registry_id": 41}, "b": {"registry_id": 42}}
