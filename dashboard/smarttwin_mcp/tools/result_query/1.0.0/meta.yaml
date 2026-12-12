@@ -15,7 +15,7 @@ description: |
   잡은 호출자(PAT) 본인 것만(/data/single/<사용자>/ 안). 경로를 직접 받지 않는다.
 tags: [result, brief, deep, postprocess, query, mode-own]
 transport: {kind: local, shell: /bin/bash, timeout_sec: 120}
-expose: catalog
+expose: direct
 read_only: true
 examples:
   - title: 파트 하나
