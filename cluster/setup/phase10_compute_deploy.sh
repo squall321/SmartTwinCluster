@@ -613,6 +613,16 @@ EOFSVC
     echo "  ✓ slurmd.service created/updated"
 fi
 
+# memlock 무제한(PAM 세션) — srun 으로 뜨는 랭크는 slurmd 한도(위 LimitMEMLOCK)를 받지만, 호스트 mpirun 이
+# ssh 로 원격 orted 를 띄우면 PAM limits.d 한도를 받는다(KooChainRun 기본 mpi_launcher=mpirun). 같은 tmp+mv 패턴.
+_lim_file="/etc/security/limits.d/90-smarttwin-memlock.conf"
+_lim_tmp="/tmp/90-smarttwin-memlock.conf.tmp.$$"
+printf '# SmartTwin — 다중 노드 LS-DYNA(UCX/RDMA)용 memlock 무제한. phase10_compute_deploy.sh 가 쓴다.\n* soft memlock unlimited\n* hard memlock unlimited\n' > "$_lim_tmp"
+run_sudo mv "$_lim_tmp" "$_lim_file"
+run_sudo chown root:root "$_lim_file"
+run_sudo chmod 644 "$_lim_file"
+echo "  ✓ memlock unlimited (limits.d)"
+
 # Create /run/slurm
 run_sudo mkdir -p /run/slurm
 run_sudo chown slurm:slurm /run/slurm 2>/dev/null || true

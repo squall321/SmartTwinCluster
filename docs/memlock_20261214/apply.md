@@ -16,6 +16,12 @@ slurmd·slurmctld 유닛은 이미 `LimitMEMLOCK=infinity` 다(phase3·phase10).
 다른 한도는 지금처럼 넘기고 memlock 만 slurmd 의 무제한을 받는다(Slurm FAQ #memlock, 둘은 함께 쓸 수 없다).
 phase3 가 이 템플릿으로 slurm.conf 를 만들므로 새로 설치하는 클러스터는 이것으로 된다.
 
+`cluster/setup/phase10_compute_deploy.sh` — 계산 노드에 `/etc/security/limits.d/90-smarttwin-memlock.conf`(soft·hard memlock unlimited).
+KooChainRun 의 다중 노드 길은 둘이다(pykoocae-53, 12-14): (가) `mpi_launcher="srun"` → `srun --mpi=pmi2|pmix apptainer exec …` 는
+slurmstepd 가 띄워 위의 slurmd 한도를 받는다. (나) 기본 `mpi_launcher="mpirun"` → 배치 스크립트의 호스트 `mpirun -hostfile …` 은
+호스트 OpenMPI 의 plm 이 Slurm 을 모르면 원격 orted 를 **ssh** 로 띄우고, 그 랭크는 PAM(limits.d) 한도를 받는다. 운영의
+「2 노드는 손으로 띄울 때만」도 mpirun + ssh 일 수 있다. 그래서 두 곳 모두 무제한이어야 한다.
+
 ## 이미 깔린 클러스터에 적용(운영자)
 
 ```bash
@@ -34,18 +40,31 @@ sudo scontrol reconfigure
 scontrol show config | grep -i '^PropagateResourceLimits'              # → PropagateResourceLimitsExcept = MEMLOCK
 ```
 
+계산 노드 limits.d(이미 깔린 클러스터, 헤드에서 — 노드는 NOPASSWD sudo):
+
+```bash
+python3 -I -c "import yaml;[print(n['hostname']) for n in yaml.safe_load(open('my_multihead_cluster_346.yaml'))['nodes']['compute_nodes']]" > /tmp/compute_nodes.txt
+while read -r n; do
+  ssh -n -o BatchMode=yes -o ConnectTimeout=10 "$n" \
+    "printf '* soft memlock unlimited\n* hard memlock unlimited\n' | sudo tee /etc/security/limits.d/90-smarttwin-memlock.conf >/dev/null" \
+    || echo "FAIL $n"
+done < /tmp/compute_nodes.txt
+```
+
+새 ssh 세션부터 적용된다(sshd `UsePAM yes`, Ubuntu 기본). 이미 떠 있는 세션·데몬은 그대로다.
+
 ## 확인
 
 ```bash
-srun -N1 -n1 bash -c 'ulimit -l'                                          # → unlimited (고치기 전에는 64)
+srun -N1 -n1 bash -c 'ulimit -l'                                          # (가) srun 길 → unlimited (고치기 전에는 64)
+ssh -n <계산 노드> 'ulimit -l'                                              # (나) ssh 길 → unlimited
 ```
 
 대시보드로 제출한 잡도 같다 — 잡 스크립트에 `ulimit -l` 한 줄을 넣어 로그에서 `unlimited` 를 본다.
-되돌리기는 1) 의 `.bak` 으로 되돌린 뒤 2)·3).
+되돌리기는 1) 의 `.bak` 으로 되돌린 뒤 2)·3), limits.d 는 그 파일을 지운다.
 
 ## 하지 않은 것
 
-- 계산 노드 `/etc/security/limits.d` 는 건드리지 않았다 — LS-DYNA 다중 노드는 srun(pmix/pmi2)으로 slurmstepd 가 띄우므로 slurmd 한도를 받는다.
-  ssh 로 랭크를 띄우는 MPI 실행이 생기면 그때 limits.d 가 필요하다.
+- 헤드(제출 쪽) 한도는 건드리지 않았다 — MEMLOCK 을 전파에서 뺐으므로 잡은 제출 쪽 64KB 를 받지 않는다.
 - 옛 설정 스크립트(`configure_slurm_from_yaml.py`, `complete_slurm_setup.py`, `configure_slurm_cgroup_v2*.sh`)는 지금 셋업 경로가 아니라 고치지 않았다 —
   이들은 Propagate 줄을 쓰지 않아 Slurm 기본값(ALL)이 된다.
