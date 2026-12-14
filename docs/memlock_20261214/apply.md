@@ -12,7 +12,9 @@ slurmd·slurmctld 유닛은 이미 `LimitMEMLOCK=infinity` 다(phase3·phase10).
 
 ## 고침
 
-`cluster/config/slurm_template.conf` — `PropagateResourceLimits=ALL` → `PropagateResourceLimitsExcept=MEMLOCK`.
+`cluster/config/slurm_template.conf` — `PropagateResourceLimits=ALL` → `PropagateResourceLimitsExcept=MEMLOCK,NOFILE`.
+NOFILE(열린 파일 수)도 같은 까닭이다 — dev 대시보드 백엔드 `LimitNOFILESoft=1024`, slurmd 131072. 다중 노드 MPI(btl tcp)는 랭크마다
+다른 랭크 수만큼 소켓을 열어 1024 에 걸리면 EMFILE(Too many open files)이 난다(16·64 노드 실패 원인 후보, 운영 오류 원문으로 확인할 것).
 다른 한도는 지금처럼 넘기고 memlock 만 slurmd 의 무제한을 받는다(Slurm FAQ #memlock, 둘은 함께 쓸 수 없다).
 phase3 가 이 템플릿으로 slurm.conf 를 만들므로 새로 설치하는 클러스터는 이것으로 된다.
 
@@ -28,16 +30,16 @@ slurmstepd 가 띄워 위의 slurmd 한도를 받는다. (나) 기본 `mpi_launc
 # 1) 컨트롤러(들)의 slurm.conf — 다중 헤드면 각 컨트롤러에서
 CONF=$(scontrol show config | awk -F'= ' '/^SLURM_CONF/{print $2}')     # 예: /usr/local/slurm/etc/slurm.conf
 sudo cp "$CONF" "$CONF.bak_$(date +%m%d)"
-sudo sed -i -E 's/^PropagateResourceLimits=.*/PropagateResourceLimitsExcept=MEMLOCK/' "$CONF"
-grep -q '^PropagateResourceLimitsExcept=' "$CONF" || echo 'PropagateResourceLimitsExcept=MEMLOCK' | sudo tee -a "$CONF"
-grep -n '^PropagateResourceLimits' "$CONF"                                # → PropagateResourceLimitsExcept=MEMLOCK 한 줄만
+sudo sed -i -E 's/^PropagateResourceLimits(Except)?=.*/PropagateResourceLimitsExcept=MEMLOCK,NOFILE/' "$CONF"
+grep -q '^PropagateResourceLimitsExcept=' "$CONF" || echo 'PropagateResourceLimitsExcept=MEMLOCK,NOFILE' | sudo tee -a "$CONF"
+grep -n '^PropagateResourceLimits' "$CONF"                                # → PropagateResourceLimitsExcept=MEMLOCK,NOFILE 한 줄만
 
 # 2) 모든 계산 노드에 같은 slurm.conf + slurmd 재시작(도는 잡은 죽지 않는다)
 sudo ./cluster/scripts/fix_slurm_config_all_nodes.sh --config my_multihead_cluster_346.yaml
 
 # 3) 컨트롤러 반영
 sudo scontrol reconfigure
-scontrol show config | grep -i '^PropagateResourceLimits'              # → PropagateResourceLimitsExcept = MEMLOCK
+scontrol show config | grep -i '^PropagateResourceLimits'              # → PropagateResourceLimitsExcept = MEMLOCK,NOFILE
 ```
 
 계산 노드 limits.d(이미 깔린 클러스터, 헤드에서 — 노드는 NOPASSWD sudo):
@@ -56,7 +58,7 @@ done < /tmp/compute_nodes.txt
 ## 확인
 
 ```bash
-srun -N1 -n1 bash -c 'ulimit -l'                                          # (가) srun 길 → unlimited (고치기 전에는 64)
+srun -N1 -n1 bash -c 'ulimit -l; ulimit -n'                               # (가) srun 길 → unlimited · 131072 (고치기 전에는 64 · 제출 쪽 값)
 ssh -n <계산 노드> 'ulimit -l'                                              # (나) ssh 길 → unlimited
 ```
 
