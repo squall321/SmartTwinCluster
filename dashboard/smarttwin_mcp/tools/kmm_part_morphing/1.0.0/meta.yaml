@@ -13,6 +13,7 @@ description: |
   *UnitScale,<배율>
   *MorphBox,<PID>,(x,y,z 원점),(Lx,Ly,Lz),(X방향),(Z방향),<변위>,<영향반경>,<각도>
   *MorphfromPIDBox,<PID>,<박스PID>,(X방향),(Z방향),<변위>,<영향반경>,<각도>
+  *MorphPID,<PID>,<박스PID>,(X방향),(Z방향),<변위>,<영향반경>,<각도>,<NX>,<NY>
   **EndPartMorphing
   ```
 
@@ -23,7 +24,7 @@ description: |
   | `*MeshSize` | 실수 | 끔 | 지정 시 재메시 |
   | `*MorphBox` | 위 형식 | - | 박스 영역 모핑. 변위 양수 = Pull, 음수 = Push (파서 기준, 크기는 절댓값) |
   | `*MorphfromPIDBox` | 위 형식 | - | 박스PID 파트의 bbox 를 박스로 사용 (0 이나 자기 자신이면 대상 파트 bbox) |
-  | `*MorphPID` | - | - | 파트 전체 모핑 |
+  | `*MorphPID` | 위 형식 | - | *MorphfromPIDBox 와 같은 박스(박스PID 파트의 bbox — 0 이나 자기 자신이면 대상 파트 bbox)를 X방향·(Z×X)방향으로 NX×NY 칸으로 나눠 칸마다 모핑한다(1,1 이면 *MorphfromPIDBox 와 같다). NX·NY 까지 13 칸을 다 적어야 한다. 솔리드 파트 전용(솔리드가 없는 파트는 🔴 종료 코드 1, *MeshSize 재메시 제외) |
 
   # 사례 — 파트 1 박스 영역 모핑 — 변위 0.01 (양수라 Pull)
   ```text

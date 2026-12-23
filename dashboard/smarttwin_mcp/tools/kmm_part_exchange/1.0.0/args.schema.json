@@ -23,7 +23,7 @@
             "boolean",
             "array"
           ],
-          "description": "TShell,(방향),각도 · 기본 - — 헥사 솔리드 → 두께 방향 TShell"
+          "description": "TShell,(방향),각도 · 기본 - — 헥사 솔리드 → 두께 방향 TShell. SolidStructuredZSlack,(방향),각도 — 8절점 육면체 파트를 방향 벡터에 수직인 가장 긴 축(길이 축)을 따라 방향 벡터 쪽으로 휜다: 양 끝 단면은 그대로(기울기 0), 단면마다 h = A·(1 − cos 2πs/L)/2 만큼 옮겨 곡선 길이 = 곧은 길이 × 길이 비. 요소 연결 그대로, 각도는 쓰지 않는다. 길이 비마다 <입력>_SolidStructuredZSlack_<k>_<실제 비>.k (종료 코드 1: 8절점 육면체 아닌 요소·길이 비 < 1·길이 비 없음)"
         },
         "*UnstructuredtoStructured": {
           "type": [

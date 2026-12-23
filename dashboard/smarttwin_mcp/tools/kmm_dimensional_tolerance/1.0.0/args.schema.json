@@ -23,7 +23,7 @@
             "boolean",
             "array"
           ],
-          "description": "LIST|NORM,n|LHS,n · 기본 LIST, 1 — 공차 샘플링 방식"
+          "description": "LIST|NORM,n|LHS,n · 기본 LIST, 1 (NORM·LHS 샘플수를 빼면 30) — 공차 샘플링 방식 (그 밖 — WEIBULL 등 — 은 ⚠️ 뒤 LIST). 솔리드 파트 전용(셸·빔은 🔴)"
         }
       },
       "additionalProperties": {

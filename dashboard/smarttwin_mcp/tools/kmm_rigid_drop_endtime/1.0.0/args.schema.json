@@ -87,7 +87,7 @@
             "boolean",
             "array"
           ],
-          "description": "실수(v0 배수) · 기본 0.2 — 중력 끔(PresimGravity 0)의 ENDTIM 문턱. 사전 해석은 2차 묶음 뒤에도 이어 돌고, ENDTIM = 접근 속도가 이 값·v0 이상인 마지막 재접촉 묶음의 끝 + MarginMs 다(그런 묶음이 없으면 1차 묶음 끝 + MarginMs). 묶음 세기는 묶음 안 접촉점 접근 속도의 최대 ÷ v0 다. 낮추면 더 약한 재접촉까지 담는다. 기본 0.2 — 0.3 이면 사전 해석 마찰이 FEM 과 어긋날 때(0.5 표·실제 0.2) 1차 충돌만큼 센 재접촉을 놓쳐 0.2 로 낮췄다. 0 이하·숫자 아님은 rc 1. PresimGravity 1 이면 무시한다(첫 재접촉 규칙 — 직접 주면 '[RigidDropEndtime] WARNING PresimStrongContact ignored with PresimGravity 1' 한 줄)"
+          "description": "실수(v0 배수) · 기본 0.2 — 중력 끔(PresimGravity 0)의 ENDTIM 문턱. 사전 해석은 2차 묶음 뒤에도 이어 돌고, ENDTIM = 접근 속도가 이 값·v0 이상인 마지막 재접촉 묶음의 끝 + MarginMs 다(그런 묶음이 없으면 1차 묶음 끝 + MarginMs). 묶음 세기는 묶음 안 접촉점 접근 속도의 최대 ÷ v0 다. 낮추면 더 약한 재접촉까지 담는다. 기본 0.2 — 0.3 이면 사전 해석 마찰이 FEM 과 어긋날 때(0.5 표·실제 0.2) 1차 충돌만큼 센 재접촉을 놓쳐 0.2 로 낮췄다. 0 이하·숫자 아님은 rc 1. 0.1 밑이면 '[RigidDropEndtime] WARNING PresimStrongContact <값> is below 0.1' 한 줄 — 값은 그대로 쓰지만 calm 멈춤 건전성은 0.1·0.3·1.0 에서만 쟀고 약한 스침까지 세어 느려진다. PresimGravity 1 이면 무시한다(첫 재접촉 규칙 — 직접 주면 '[RigidDropEndtime] WARNING PresimStrongContact ignored with PresimGravity 1' 한 줄)"
         },
         "MarginMs": {
           "type": [

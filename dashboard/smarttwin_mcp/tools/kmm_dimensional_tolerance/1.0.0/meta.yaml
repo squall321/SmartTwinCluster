@@ -11,7 +11,7 @@ description: |
   ```text
   **DimensionalTolerance,<ID>
   *PartDimTolerance,LIST            → 다음 줄들 `PID,방향,공차1,공차2,...`
-  *PartDimTolerance,NORM,<샘플수>    → `PID,방향,평균,표준편차`
+  *PartDimTolerance,NORM,<샘플수>    → `PID,방향,평균,표준편차,절단배수`
   *PartDimTolerance,LHS,<샘플수>     → `PID,방향,최소,최대`
   **EndDimensionalTolerance
   ```
@@ -19,8 +19,8 @@ description: |
   # 키
   | 키 | 형식 | 기본 | 설명 |
   |---|---|---|---|
-  | `*PartDimTolerance` | LIST\|NORM,n\|LHS,n | LIST, 1 | 공차 샘플링 방식 |
-  | `PID,방향,값...` | 데이터 줄 | - | 방향 X\|Y\|Z. `#` 줄은 주석 |
+  | `*PartDimTolerance` | LIST\|NORM,n\|LHS,n | LIST, 1 (NORM·LHS 샘플수를 빼면 30) | 공차 샘플링 방식 (그 밖 — WEIBULL 등 — 은 ⚠️ 뒤 LIST). 솔리드 파트 전용(셸·빔은 🔴) |
+  | `PID,방향,값...` | 데이터 줄 | - | 방향 X\|Y\|Z. `#` 줄은 주석. NORM 은 값 셋 — 평균·표준편차·절단배수 x(평균 ± x·표준편차 안의 절단 정규분포, 아래 끝은 -50 보다 작아지지 않는다) — 셋째 값을 빼면 IndexError 로 멈춘다. LHS 는 최소·최대 |
 
   # 사례 — 목록 방식 — 파트 1 Z 방향 3 값
   ```text

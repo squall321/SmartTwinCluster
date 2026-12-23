@@ -25,6 +25,8 @@ description: |
   | `RampTimeS` | 실수 | 1e-3 | 온도 상승 시간 s |
   | `DT` | 실수 | 1e-6 | d3plot 출력 간격 |
   | `DTMIN` | 실수 | 없음 | CONTROL_TERMINATION DTMIN |
+  | `KeepDeckDatabase` | True/False | False | 덱에 이미 있는 *DATABASE_NODOUT·ELOUT·NCFORC·BINARY_D3PLOT·BINARY_INTFOR 를 모든 칸 그대로 두고 없는 카드만 시나리오 값으로 만든다. 끄면(기본) 다섯을 통째로 바꾼다(NODOUT·ELOUT·NCFORC = DT dt·BINARY 1·LCUR 0, D3PLOT·INTFOR = DTCYCL dt·LCDT 빈칸·NPLTC int(종료 시간/dt)). RCFORC·MATSUM·GLSTAT 등은 어느 쪽이든 덱 그대로 (2026-12-14) |
+  | `KeepDeckEndTime` | True/False | False | 덱 *CONTROL_TERMINATION ENDTIM 을 지킨다 — 이 모드의 종료 시간이 덱 ENDTIM 이 되고 d3plot·INTFOR NPLTC 등 종료 시간에서 셈하는 값도 그 값으로. 끄면(기본) 덱 ENDTIM 을 TFinal(없으면 RampTimeS) 로 바꾼다. 덱에 *CONTROL_TERMINATION 이 없으면 ⚠️ 뒤 TFinal(없으면 RampTimeS) 로 만든다. 덱 ENDTIM 이 0 이하거나 값이 True/False 가 아니면 종료 코드 1 (2026-12-14) |
   | `DefaultCTE` | 실수 | 1.7e-5 | PartCTE 에 없는 파트의 열팽창계수 |
   | `PartCTE … EndPartCTE` | PID, CTE 줄들 | {} | 파트별 열팽창계수 |
   | `TempCurve … EndTempCurve` | 시간,값 줄들 | [] | 온도 곡선 직접 지정. 값의 뜻은 TempCurveMode 가 정한다 |
@@ -32,11 +34,14 @@ description: |
   | `TFinal` | 실수 | RampTimeS | ENDTIM. 유지(dwell) 구간을 두려면 RampTimeS 보다 크게 |
   | `Phase` | thermal\|structural | thermal | ICPower: pass1 열해석 / pass2 구조 |
   | `AnalysisType` | transient\|steady | transient | ICPower 열해석 종류 |
-  | `UnitSystem` | SI 등 | SI | ICPower 단위계 |
+  | `UnitSystem` | SI \| tonmm | SI | ICPower Materials 값의 단위계 — SI(rho kg/m³·hc J/kg·K·tc W/m·K, KMM 이 rho×1e-12·hc×1e6 로 ton-mm-s 덱 값으로 바꾼다) 또는 tonmm(덱 값 그대로). SI 에 ton-mm-s 값을 적으면 두 번 바뀐다 |
   | `InitialTemperatureC` | 실수 | 25 | ICPower 초기 온도 |
   | `TimestepIts / TimestepTmax / TimestepDtemp` | 실수 | - | *CONTROL_THERMAL_TIMESTEP |
-  | `Materials … EndMaterials` | PID, rho, hc, tc[, cte] | {} | ICPower 파트별 열물성 — 전 파트 필요 |
+  | `Materials … EndMaterials` | PID, rho, hc, tc[, cte] | {} | ICPower 파트별 열물성 — 셸·솔리드 파트마다 필요(빠지거나 hc·tc 가 0 이면 pass1 종료 코드 1, rho 0 = 구조 밀도) |
   | `HeatSources … EndHeatSources` | PID, 발열W, 부피mm3 | [] | ICPower 발열원 |
+  | `Ambient … EndAmbient` | mode,convection\|temperature · h,<실수> · temp_C,<실수> · pids,<PID…> · TempCurve 시간,온도 줄들 EndTempCurve | {} | 환경 조건(대류 h·T∞ 또는 규정 온도, pids 없으면 전 파트 외피). 숫자가 아닌 값은 옵션 파일 줄 번호와 함께 🔴 종료 코드 1(예전엔 traceback), 칸이 모자란 TempCurve 줄은 그 점만 빼고 ⚠️ |
+  | `DynainDynamicRelaxation` | True\|False | False | 다음 단계로 넘기는 열응력을 DR 로 안정화 — RunDirectoryMode 의 dynaintoinitial.txt 에 *DynamicRelaxation 을 적어 이월 덱(_dti.k)에 *CONTROL_DYNAMIC_RELAXATION 이 실린다(DROP_ATTITUDE 와 같은 키). THERM 덱 자체는 그대로, ICPower pass1 은 이월 입구가 없다 |
+  | `DynainDynamicRelaxationNrcyck / …Tol / …Fctr / …Term` | 정수 / 실수 | DTI 기본(250·0.001·0.995) / Term = 이 단계 ENDTIM | 다음 단계 DR 의 NRCYCK·DRTOL·DRFCTR·DRTERM |
 
   # 사례 — 25→85 ℃ 균일 챔버, 파트별 CTE
   ```text
@@ -75,8 +80,8 @@ description: |
   InitialTemperatureC,25
   TimestepIts,0.01
   Materials
-  1,7.85e-09,4.6e+08,50
-  2,2.33e-09,7.0e+08,150
+  1,7850,460,50
+  2,2330,700,150
   EndMaterials
   HeatSources
   2,1.5,8.0
@@ -84,11 +89,42 @@ description: |
   **EndThermalLoad
   *End
   ```
+  - UnitSystem,SI 면 Materials 는 SI 값(rho kg/m³·hc J/kg·K·tc W/m·K)이고 KMM 이 ton-mm-s 덱 값으로 바꿔 쓴다(rho × 1e-12, hc × 1e6, tc 그대로 — 강철 7850·460·50 → 7.85e-9·4.6e8·50). ton-mm-s 값을 그대로 적으려면 UnitSystem,tonmm.
   - pass2 는 같은 블록에 Phase,structural 로 다시 실행 (KooChainRun THERM 모드가 자동으로 두 번 부른다).
+
+  # 사례 — 25→-40 ℃ 뒤 다음 단계 DR 안정화(준정적 이월)
+  ```text
+  *Inputfile
+  model.k
+  *RunDirectoryMode,True,out
+  *Mode
+  THERMAL_LOAD,1
+  **ThermalLoad,1
+  ThermalType,UniformChamber
+  BaseTempC,25
+  TargetTempC,-40
+  RampTimeS,0.002
+  DT,1e-05
+  DynainDynamicRelaxation,True
+  DynainDynamicRelaxationNrcyck,300
+  DynainDynamicRelaxationTol,0.01
+  DynainDynamicRelaxationTerm,0.005
+  **EndThermalLoad
+  *End
+  ```
+  - 결과의 DynamicRelaxation/dynaintoinitial.txt 에 *DynamicRelaxation,True 와 값 — KooChainRun 이 다음 단계 전에 DYNAIN_TO_INITIAL 을 돌리면 _dti.k 에 *CONTROL_DYNAMIC_RELAXATION(IDRFLG 1). 열 스텝 램프 끝의 관성 링잉이 섞인 응력을 다음 단계 본 해석 전에 평형으로 맞춘다.
 
   # 주의
   - 이 모드 블록은 빈 줄·`$` 줄을 건너뛴다.
-  - ICPower 는 전 파트 열물성(rho/hc/tc)이 없으면 열해석이 실패한다.
+  - ICPower pass1(Phase thermal)은 셸·솔리드 파트마다 Materials 줄이 있어야 한다 — 빠진 파트·hc·tc 가 0 인 파트를 알리고 종료 코드 1 (예전엔 0 카드를 말없이 썼다). 빔·이산 요소만 있는 파트는 보지 않는다(R16 *PART TMID). rho 0 은 TRO 0 = 구조 밀도라 알리기만 한다. 칸이 모자란 Materials 줄은 ⚠️ 로 알린다.
+  - 하위 블록(Materials·HeatSources·PartCTE·TempCurve)에서 칸이 모자라거나 숫자가 아닌 줄은 옵션 파일 이름·줄 번호와 함께 ⚠️ 하고 그 줄만 뺀다 — 발열원은 빠지고, 그 파트 CTE 는 DefaultCTE, 곡선 점은 빠진다(예전엔 HeatSources·PartCTE·TempCurve 가 말없이 버렸다).
+  - 산출 메타 <Set>.json(ThermalSet.json·model_therm.json): scenario_mode ThermalLoad 와 thermal 블록 — 온도·덱에 쓴 곡선·tb/ts·파트별 CTE·ENDTIM(t_final_s)·출력 간격, ICPower 는 phase·초기 온도·발열 q·열물성(덱 단위)·Ambient. 덱은 그대로.
+  - 입력이 앞 열 단계의 이월 덱(_dti.k)이면 그 단계 열하중을 지우고 이 단계가 온도를 새로 정한다 — KMM 램프 곡선(ThermLoad_temp_curve)을 쓰는 *LOAD_THERMAL_VARIABLE·그 곡선·ICPower pass2 의 *LOAD_THERMAL_D3PLOT. 사용자 원문 *LOAD_THERMAL_VARIABLE(다른 곡선)은 그대로 두고 ⚠️. 예전엔 THERM→THERM 에서 전 절점 열하중이 두 장 겹쳤다.
+  - 앞 열 단계가 쓴 *MAT_ADD_THERMAL_EXPANSION(원문 블록으로 넘어온 KMM 꼴 카드 — 사이에 낙하가 있어도)은 이 단계가 CTE 를 정한 파트마다 이 단계 값으로 바꾼다(예전엔 CTE 가 다르면 PID 마다 두 장). KMM 이 쓴 꼴이 아닌 사용자 원문 CTE 카드는 그대로 두고 ⚠️.
+  - DROP_ATTITUDE·DROP_WEIGHT_IMPACT_TEST 의 ThermalCarry(stress_only 기본 | hold_temperature)는 ICPower pass2 의 *LOAD_THERMAL_D3PLOT 을 늘 지운다 — 온도장은 pass1 d3plot(실행 줄 T=)이라 유지할 수 없다(hold_temperature 면 WARNING).
+  - ThermalCarry stress_only 는 KMM 램프 곡선(ThermLoad_temp_curve)을 쓰는 *LOAD_THERMAL_VARIABLE 과 그 곡선만 지운다 — 사용자 덱에 원래 있던 열하중(다른 곡선)은 한 단계 낙하·충격에서도 그대로 두고 ⚠️(예전엔 지우고 「이월 열하중 제거」라 찍었다). 충격은 모든 생성 방식(DampingSpring·OutsideRigidElement·OutsideRigidPart·Part)이 이 정책을 탄다(예전엔 DampingSpring 만).
+  - 램프·환경 온도 곡선 번호는 덱 곡선과 KMM 이 읽지 않는 원문 곡선류(*DEFINE_CURVE_FUNCTION·*DEFINE_TABLE·*DEFINE_FUNCTION 등) 번호 다음이다 — LS-DYNA 는 곡선·표·함수가 번호를 함께 쓴다(예전엔 덱 곡선만 봐 같은 번호가 둘 생길 수 있었다).
+  - 환경 조건(Ambient)은 다음 단계로 넘기지 않는다 — RunDirectoryMode 구조 pass(UniformChamber)의 dynaintoinitial.txt 에 이 단계가 만든 대류·규정 온도 경계(*RemoveConvectionBoundarybySetID·*RemoveTemperatureBoundarybySetID — 가리키는 셋 번호)·외피 셋(*RemoveSegmentSetbyID·*RemoveNodeSetbyID)·환경 온도 곡선(*RemoveCurvebyID)을 적어 다음 단계 DTI 가 지운다. 예전엔 THERM → THERM 둘째 단계부터 대류가 두 번 걸렸고 낙하 덱에도 남았다. 낙하·충격·진동은 구조 해석이라 열 경계를 쓰지 않는다(R16 *BOUNDARY_CONVECTION·*BOUNDARY_TEMPERATURE) — 낙하의 온도 유지(ThermalCarry hold_temperature)는 램프 곡선 열하중으로 한다. 사용자 원문 열 경계는 그대로(⚠️). Ambient 가 없으면 파일이 예전 그대로.
 
   관련 모드: VIBRATION_LOAD
 

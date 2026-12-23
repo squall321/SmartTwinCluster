@@ -20,9 +20,9 @@ description: |
   | 키 | 형식 | 기본 | 설명 |
   |---|---|---|---|
   | `*SearchMarginX/Y/Z` | 실수 | 1.5 | 근접 판정 bbox 여유 배율 |
-  | `*ContactKeyword` | 카드 블록 | - | 다음 줄의 *CONTACT 카드를 템플릿으로 사용 |
+  | `*ContactKeyword` | 카드 블록 | - | 다음 줄의 *CONTACT_..._ID 카드를 템플릿으로 사용 (필수 — 없으면 🔴 종료 코드 1). ID 칸은 CID(자리표) — 숫자를 적어도 그 번호 대신 덱 접촉 최대 번호 + 1 로 넣는다(⚠️ 한 줄, 템플릿 접촉은 나눈 뒤 지워진다) |
 
-  # 사례 — 여유 1.5 배, SOFT=2 템플릿
+  # 사례 — 여유 1.5 배, 모든 파트 단면 접촉 템플릿(SSTYP 5)
   ```text
   *Inputfile
   MinimumModel.k
@@ -33,11 +33,11 @@ description: |
   *SearchMarginY,1.5
   *SearchMarginZ,1.5
   *ContactKeyword
-  *CONTACT_AUTOMATIC_SURFACE_TO_SURFACE_ID
+  *CONTACT_AUTOMATIC_SINGLE_SURFACE_ID
   $       ID                                                               heading
          CID                                                      Body Interaction
   $     ssid      msid     sstyp     mstyp    sboxid    mboxid       spr       mpr
-           0         0         3         3         0         0         0         0
+           0         0         5         0         0         0         0         0
   $       fs        fd        dc        vc       vdc    penchk        bt        dt
          0.3         0         0         0        10         0         0     1e+20
   $      sfs       sfm       sst       mst      sfst      sfmt       fsf       vsf
@@ -106,11 +106,11 @@ examples:
     - '*SearchMarginY,1.5'
     - '*SearchMarginZ,1.5'
     - '*ContactKeyword'
-    - '*CONTACT_AUTOMATIC_SURFACE_TO_SURFACE_ID'
+    - '*CONTACT_AUTOMATIC_SINGLE_SURFACE_ID'
     - $       ID                                                               heading
     - '       CID                                                      Body Interaction'
     - $     ssid      msid     sstyp     mstyp    sboxid    mboxid       spr       mpr
-    - '         0         0         3         3         0         0         0         0'
+    - '         0         0         5         0         0         0         0         0'
     - $       fs        fd        dc        vc       vdc    penchk        bt        dt
     - '       0.3         0         0         0        10         0         0     1e+20'
     - $      sfs       sfm       sst       mst      sfst      sfmt       fsf       vsf

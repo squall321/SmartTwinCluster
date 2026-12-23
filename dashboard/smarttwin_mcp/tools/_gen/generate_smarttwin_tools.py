@@ -654,8 +654,11 @@ KCR_COMMAND_TOOLS = {"prepare": "scenario_submit", "submit": "scenario_submit", 
                      "rerun": "job_rerun", "stop": "job_stop", "reprioritize": "job_reprioritize",
                      "harvest": "job_harvest", "provenance": "job_provenance", "manifest": "job_manifest",
                      "health": "job_health", "extract": "job_extract", "d3plot-delete": "job_d3plot_delete",
-                     "budget": "job_budget", "keeper": "job_keeper", "sites": "job_sites", "gate": "job_gate"}
-KCR_INTERNAL_COMMANDS = {"run"}  # 계산 노드에서 submit 이 부르는 내부 명령
+                     "budget": "job_budget", "keeper": "job_keeper", "sites": "job_sites", "gate": "job_gate",
+                     "validate-scenario": "scenario_validate", "suggest-circuits": "scenario_suggest_circuits",
+                     "list-vibration-sources": "scenario_vibration_sources", "study": "study_create"}
+# 계산 노드에서 submit·배열 스크립트가 부르는 내부 명령(run — DOE 하나, finish-step — large-scale 단계 마무리)
+KCR_INTERNAL_COMMANDS = {"run", "finish-step"}
 ONE_CLICK_TOOLS = {"fullangle_drop_simulation": "전각도 낙하 원클릭 — 모델 하나로 피보나치 N 방향 낙하 + 자동 후처리",
                    "single_drop_simulation": "지정 각도(roll/pitch/yaw) 1방향 낙하 원클릭"}
 _IPV4 = "^([0-9]{1,3}\\.){3}[0-9]{1,3}$"

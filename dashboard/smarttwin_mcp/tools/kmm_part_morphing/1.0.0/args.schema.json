@@ -57,7 +57,7 @@
             "boolean",
             "array"
           ],
-          "description": "- · 기본 - — 파트 전체 모핑"
+          "description": "위 형식 · 기본 - — *MorphfromPIDBox 와 같은 박스(박스PID 파트의 bbox — 0 이나 자기 자신이면 대상 파트 bbox)를 X방향·(Z×X)방향으로 NX×NY 칸으로 나눠 칸마다 모핑한다(1,1 이면 *MorphfromPIDBox 와 같다). NX·NY 까지 13 칸을 다 적어야 한다. 솔리드 파트 전용(솔리드가 없는 파트는 🔴 종료 코드 1, *MeshSize 재메시 제외)"
         }
       },
       "additionalProperties": {

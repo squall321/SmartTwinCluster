@@ -10,7 +10,7 @@ description: |
   # 옵션 블록 문법 (KooMeshModifier --help PART_VALIDATION_SPLIT)
   ```text
   **PartValidationSplit,<ID>
-  *Height,<mm>
+  *Height,<덱 길이>
   *tFinal,<s>
   *Dt,<s>
   *OutputDir,<폴더>
@@ -22,7 +22,7 @@ description: |
   # 키
   | 키 | 형식 | 기본 | 설명 |
   |---|---|---|---|
-  | `*Height` | 실수 | 100 | 낙하 높이 |
+  | `*Height` | 실수 | 100 (kg-m-s 덱은 0.1) | 낙하 높이(덱 길이 단위) |
   | `*tFinal` | 실수 | 5e-4 | 종료 시간 |
   | `*Dt` | 실수 | 1e-5 | 출력 간격 |
   | `*OutputDir` | 경로 | - | 분할 결과 폴더 |
@@ -46,7 +46,12 @@ description: |
   *End
   ```
   - 결과 폴더에 파트별 .k, validation_manifest.json, run.sh (Slurm array).
+  - 파트 .k 는 파트 ↔ 바닥판 *CONTACT_AUTOMATIC_SURFACE_TO_SURFACE(SURFATYP·SURFBTYP 3 — 파트), 절점 좌표는 KMM 절점 기록기와 같은 16.8e.
   - 보통은 KooChainRun prepare (mode: part_validation) 가 이 모드를 부른다.
+
+  # 주의
+  - 바닥판 강철 재질·g·바닥판 두께·최소 크기·기본 높이는 덱 단위계(재질 밀도 중앙값)를 따른다 — ton-mm-s(< 1e-7): 7.85e-9·2.0e5·g 9810·두께 1·최소 10·높이 100, kg-m-s(100~1e5): 7850·2.0e11·g 9.81·두께 0.001·최소 0.01·높이 0.1. 판정이 안 되면(kg-mm-ms 등) ton-mm-s 값을 쓰고 ⚠️ — 그런 덱은 결과 덱의 바닥판·g 를 고칠 것.
+  - 중력은 *LOAD_BODY_Z(LCID = 상수 1.0 곡선 *DEFINE_CURVE_TITLE PVS_Gravity, SF = g) — 곡선 번호는 원본 덱 곡선·예약 번호 최댓값 + 1(곡선 없는 덱이면 1). R16 LCID 는 기본값이 없는 필수 칸이다(2026-12-13 전엔 0 이라 중력이 걸리지 않았다).
 
   관련 모드: DROP_ATTITUDE
 

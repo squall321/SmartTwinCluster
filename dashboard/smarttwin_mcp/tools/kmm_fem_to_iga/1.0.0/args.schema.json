@@ -23,7 +23,7 @@
             "boolean",
             "array"
           ],
-          "description": "위 형식 · 기본 rr=rs=rt=0.6, ratio=1.1, ir=0 — 파트별 한 줄. rr/rs/rt = 방향별 요소 크기 비, ratio = bbox 확장 배율, ir = 적분 규칙(0/1)"
+          "description": "위 형식 · 기본 rr=rs=rt=0.6, ratio=1.1, ir=0, pr=1, ps=pt=pr, nisr=1, niss=nist=nisr — 파트별 한 줄. 4~6 rr/rs/rt = 방향별 요소 크기(element edge length), 7 ratio = bbox 확장 배율, 8 ir = 적분 규칙(0/1), 9~11 pr/ps/pt = NURBS 차수(1 이상 — 제어점 수는 max(2, 차수+1) 로 함께 오른다, ps·pt 를 빼면 pr), 12~14 nisr/niss/nist = 방향별 Gauss 적분점 수(1 이상, 1 = reduced·2 = 정밀 — niss·nist 를 빼면 nisr). 차수가 2 이상인데 적분점이 1 이면 안내 한 줄(2 권장). 차수·적분점이 1 보다 작으면 종료 코드 1. 15번째 뒤 인자는 읽지 않는다"
         }
       },
       "additionalProperties": {

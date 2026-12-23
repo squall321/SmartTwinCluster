@@ -20,7 +20,7 @@
             "number",
             "string"
           ],
-          "description": "실수 · 기본 100 — 낙하 높이"
+          "description": "실수 · 기본 100 (kg-m-s 덱은 0.1) — 낙하 높이(덱 길이 단위)"
         },
         "*tFinal": {
           "type": [

@@ -19,13 +19,13 @@ description: |
   |---|---|---|---|
   | `FileName` | 파일 | - | ECAD 외곽 피처 파일 |
   | `Location` | x,y,z | - | 배치 위치 |
-  | `Rotation` | 정수(도) | - | 회전 |
-  | `Mirror` | True\|False | False | 정확히 True 일 때만 미러 |
-  | `Layup` | 층 이름... | - | 위→아래 층 이름 목록 |
+  | `Rotation` | 도(실수 가능) | - | 회전. PCB 형상은 0·90·180·270 만 돌린다 — 그 밖의 각도는 ⚠️ 뒤 회전 없이 |
+  | `Mirror` | True\|False | - | 정확히 True 일 때만 미러 (키는 빠뜨리지 말 것 — 빠지면 종료 코드 1) |
+  | `Layup` | 층 이름... | - | 위→아래 층 이름 목록 — 읽기만 하고 형상에 쓰지 않는다(⚠️) |
   | `Thickness` | 실수... | - | 층별 두께 (m). 내부에서 ×1000 → mm |
-  | `MaterialFileName` | 파일 | - | 재료 파일 |
-  | `PatternFeatures` | 폴더,층이름 | - | 층별 패턴 피처 폴더 (층마다 한 줄) |
-  | `SymbolsFolder` | 폴더 | - | ODB++ symbols 폴더 |
+  | `MaterialFileName` | 파일 | - | 재료 파일 — 읽기만 하고 형상에 쓰지 않는다(⚠️) |
+  | `PatternFeatures` | 폴더,층이름 | - | 층별 패턴 피처 폴더 (층마다 한 줄) — 읽기만 하고 형상에 쓰지 않는다(⚠️) |
+  | `SymbolsFolder` | 폴더 | - | ODB++ symbols 폴더 — 읽기만 하고 형상에 쓰지 않는다(⚠️) |
   | `Warpage` | None\|파일 | - | None = 평판, 파일 = 워피지 반영 |
 
   # 사례 — 어레이 PCB + 워피지
@@ -47,7 +47,8 @@ description: |
 
   # 주의
   - 모드 이름은 정확히 ArrayPCB (대소문자 구분).
-  - 파일 끝 *End 필수.
+  - 파일 끝에 *End 를 둔다 — 없으면 ⚠️ 와 함께 파일 끝에서 블록을 끝낸다.
+  - PatternFeatures 밖의 키는 블록마다 한 번씩 다 넣는다 — 하나라도 빠지거나 두 번 이상 있으면 형상 전에 블록 차례·키를 짚고 종료 코드 1 (빠진 키는 2026-12-12 전에 IndexError traceback, 두 번 적은 키는 2026-12-23 전에 말없이 다음 블록으로 밀렸다).
 
   # 명령 형식
       KooAutomatedModeller <모드> <입력파일> [작업폴더|None] [표시 True|False]
@@ -60,8 +61,9 @@ description: |
       공통 규칙
         - 입력 파일은 `키,값` 줄 형식 (AIRMESH 만 JSON). `#` 로 시작하는 줄은 주석.
         - 블록 헤더는 `*` 로 시작 (*Layer, *Capacitor, *PCB, *ODB ...). 키 이름은 대소문자 구분·접두 일치.
-        - 파일 끝에 *End 를 둘 것 — PCB/ArrayPCB 파서는 *End 가 없으면 EOF 에서 멈추지 않는다.
-        - 모르는 모드 이름·입력 파일 없음·라이선스 게이트·최상위 키워드 오류·Evolver 실패는 종료 코드 1. *Layer 안의 모르는 키는 조용히 무시되므로 로그의 Complete/FAILED 와 산출물도 확인할 것 (AIRMESH 는 항상 0, report.json 의 status 로 판단).
+        - 파일 끝에 *End 를 둔다. 없으면 PCB/ArrayPCB/PBA 파서는 마지막 블록을 ⚠️ 와 함께 파일 끝에서 끝낸다 (2026-12-12 전에는 멈췄다).
+        - CAPACITOR: 블록 밖·안의 빈 줄은 건너뛰고, 모르는 최상위 * 키워드는 종료 코드 1 (2026-12-12 전에는 멈추거나 빈 줄 뒤를 버렸다).
+        - 모르는 모드 이름·입력 파일 없음·라이선스 게이트·최상위 키워드 오류·Evolver 실패는 종료 코드 1. *Layer 안의 모르는 키는 조용히 무시되므로 로그의 Complete/FAILED 와 산출물도 확인할 것. AIRMESH 는 설정 오류·메시 실패도 종료 코드 0 — report.json 의 status 로 판단 (0 이 아닌 것은 게이트·모듈 로드 실패·gmsh 가 프로세스째 죽은 경우).
         - 실행 시 등록 IP·사용 기한(2027-12-31)을 확인한다. `Access denied` 면 그 머신에서는 실행되지 않는다 (종료 코드 1). 계산 노드 대역 192.168.122.x 는 허용.
 
   # 산출물

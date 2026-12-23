@@ -69,6 +69,27 @@
           ],
           "description": "실수 리스트 · 기본 단위계별 (ton-mm-s 1,1,1 / SI 0.001×3) — 댐퍼 보 [폭, 높이, 길이]. 댐퍼 보는 BoundaryDistance(없으면 StressWaveVelocity×TFinal×DistanceMargin)가 0 이 아닐 때 경계 절점마다 생긴다"
         },
+        "ImpactorElform": {
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "정수 · 기본 1 — 충격체 사면체 파트 모두(앞 단·가운데 단·몸통)의 *SECTION_SOLID ELFORM. 4절점 사면체에 맞는 R16 값만 받는다 — 1 상수 응력(퇴화 육면체, 예전 그대로)·4 S/R 2차 사면체(절점 회전)·10 1점 사면체·13 1점 절점 압력 사면체·60 1점 사면체. 다른 값(16·17 처럼 10절점용 포함)은 종료 코드 1 (2026-12-14)"
+        },
+        "ImpactorRigidBody": {
+          "type": [
+            "boolean",
+            "string"
+          ],
+          "description": "True/False · 기본 False — 충격체 몸통(구는 구 전체, 원통은 뒤 단 — 앞 단·가운데 단은 탄성 그대로)을 *MAT_RIGID 로. 밀도·E·PR 은 몸통 키 값 그대로라 질량이 같다(E·PR 은 접촉 강성용). MaterialIDImpactor 와 함께 주면 종료 코드 1 — 덱 *MAT_RIGID 를 쓰려면 MaterialIDImpactor 만 (2026-12-14)"
+        },
+        "D3plotDt": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "description": "실수 · 기본 없음 (dt) — d3plot 출력 간격만 따로 — *DATABASE_BINARY_D3PLOT DT·NPLTC int(종료 시간/D3plotDt). 이력(NODOUT·ELOUT·NCFORC)·INTFOR 는 dt 그대로. 0 이하·숫자가 아니면 종료 코드 1. KeepDeckDatabase 가 덱 D3PLOT 을 지키면 그 카드가 이긴다 (2026-12-14)"
+        },
         "tFinal": {
           "type": [
             "number",
@@ -89,6 +110,20 @@
             "string"
           ],
           "description": "실수 · 기본 없음 — CONTROL_TERMINATION DTMIN"
+        },
+        "KeepDeckDatabase": {
+          "type": [
+            "boolean",
+            "string"
+          ],
+          "description": "True/False · 기본 False — 덱에 이미 있는 *DATABASE_NODOUT·ELOUT·NCFORC·BINARY_D3PLOT·BINARY_INTFOR 를 모든 칸 그대로 두고 없는 카드만 시나리오 값으로 만든다. 끄면(기본) 다섯을 통째로 바꾼다(NODOUT·ELOUT·NCFORC = DT dt·BINARY 1·LCUR 0, D3PLOT·INTFOR = DTCYCL dt·LCDT 빈칸·NPLTC int(종료 시간/dt)). RCFORC·MATSUM·GLSTAT 등은 어느 쪽이든 덱 그대로 (2026-12-14)"
+        },
+        "KeepDeckEndTime": {
+          "type": [
+            "boolean",
+            "string"
+          ],
+          "description": "True/False · 기본 False — 덱 *CONTROL_TERMINATION ENDTIM 을 지킨다 — 이 모드의 종료 시간이 덱 ENDTIM 이 되고 d3plot·INTFOR NPLTC 등 종료 시간에서 셈하는 값도 그 값으로. 끄면(기본) 덱 ENDTIM 을 tFinal 로 바꾼다. 덱에 *CONTROL_TERMINATION 이 없으면 ⚠️ 뒤 tFinal 로 만든다. 덱 ENDTIM 이 0 이하거나 값이 True/False 가 아니면 종료 코드 1 (2026-12-14)"
         },
         "OffsetDistance": {
           "type": [

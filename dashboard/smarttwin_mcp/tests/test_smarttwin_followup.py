@@ -88,7 +88,7 @@ def test_every_koochainrun_command_has_a_tool(run_as):
         cat = importlib.import_module("Runner.cli_help_kcr").CATALOG
     finally:
         sys.path.pop(0)
-    commands = {m.name for m in cat.modes if m.category == "명령"} - {"run"}
+    commands = {m.name for m in cat.modes if m.category == "명령"} - {"run", "finish-step"}  # 계산 노드 내부 명령
     indexed = {r["capability"]: r["tool"] for r in SPECS["index"] if r["category"] == "명령"}
     assert commands == set(indexed), commands ^ set(indexed)
     names = set(load_catalog(TOOLS).latest_by_name)

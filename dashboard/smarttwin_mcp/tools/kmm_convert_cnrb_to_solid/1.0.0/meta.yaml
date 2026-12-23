@@ -17,7 +17,7 @@ description: |
   # 키
   | 키 | 형식 | 기본 | 설명 |
   |---|---|---|---|
-  | `ALL` | True/False | True | 모든 CNRB |
+  | `ALL` | True/False | True | 모든 CNRB — 새 원통 파트는 CNRB PID(비었거나 덱 파트와 겹치면 새 번호 ⚠️) |
   | `CNRB_IDs` | 정수 리스트 | [] | ALL,False 일 때 대상 |
   | `E / PR / RHO` | 실수 | 2e11 / 0.3 / 7850 | 원통 재질 (기본값은 SI 단위) |
   | `RadiusScale` | 실수 | 0.999 | 원통 반지름 배율 |

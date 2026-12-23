@@ -44,7 +44,7 @@
             "boolean",
             "string"
           ],
-          "description": "True/False · 기본 False — 새 DR 추가 (Nrcyck/Tol/Fctr/Term 접미 키)"
+          "description": "True/False · 기본 False — 새 DR 카드 한 장 추가 (Nrcyck/Tol/Fctr/Term 접미 키) — 다른 *CONTROL_*·*DATABASE_* 는 DR 없는 DTI 와 같게 그대로 둔다(예전엔 모두 지워 질량 스케일링·HOURGLASS·출력이 기본값으로 바뀌었다)"
         },
         "*MovetoOriginAutomatic": {
           "type": [
@@ -80,6 +80,46 @@
           ],
           "description": "정수 리스트 · 기본 [] — 강체벽 제거 — 앞 단계 DROP 이 만든 바닥 벽(DROP 이 dynaintoinitial.txt 에 번호를 적는다). 덱에 그 번호의 벽이 없으면 ⚠"
         },
+        "*RemoveCurvebyID": {
+          "type": [
+            "string",
+            "number",
+            "integer",
+            "boolean",
+            "array"
+          ],
+          "description": "정수 리스트 · 기본 [] — 곡선 제거 — 앞 단계 충격(DROP_WEIGHT_IMPACT_TEST)이 만든 받침 벽 처방 운동 곡선(DWI 가 번호를 적는다 — 덱에 있던 곡선은 적지 않는다), 앞 단계 THERMAL_LOAD 의 환경 온도 곡선 Ambient_temp_curve(THERM 이 적는다)와 앞 단계 VIBRATION_LOAD 의 진동 곡선(VIBRATION 이 적는다). 그 곡선을 쓰던 카드(벽 처방 운동·환경 조건 경계·진동 하중)를 지운 뒤, 남은 카드(경계·하중·감쇠·재질·제어·출력·접촉 등 KMM 이 해석한 카드, 원문 열 경계의 HLCID·TLCID)가 쓰지 않을 때만 지우고 아직 쓰면 ⚠. 예전엔 _dti.k 로 넘어가 단계마다 하나씩 쌓였다"
+        },
+        "*RemoveLoadbyCurveID": {
+          "type": [
+            "string",
+            "number",
+            "integer",
+            "boolean",
+            "array"
+          ],
+          "description": "정수 리스트 · 기본 [] — 진동 하중 제거 — 앞 단계 VIBRATION_LOAD 가 만든 진동 곡선 번호(VIBRATION 이 적는다). 그 곡선을 쓰는 하중 카드 — 원문 *LOAD_BODY_GENERALIZED_SET_PART·_SET_NODE(카드 1 셋째 칸 LCID)·*LOAD_NODE_SET(줄마다)과 KMM 이 해석한 하중(*LOAD_SEGMENT_SET_ID 등) — 만 지우고 같은 블록의 다른 하중은 둔다. 곡선·하중 파트 셋보다 먼저 지운다(그 곡선·셋은 *RemoveCurvebyID·*RemovePartSetbyID). 남기면 다음 단계 덱의 시간이 0 부터 다시 가 진동이 처음부터 다시 걸린다. 그런 하중이 없으면 ⚠"
+        },
+        "*RemoveSegmentSetbyID": {
+          "type": [
+            "string",
+            "number",
+            "integer",
+            "boolean",
+            "array"
+          ],
+          "description": "정수 리스트 · 기본 [] — 세그먼트 셋 제거 — 앞 단계 THERMAL_LOAD 환경 조건(대류)의 외피 세그먼트 셋 Ambient_PID<n>(THERM 이 번호를 적는다). 그 셋을 쓰던 대류 경계를 지운 뒤 아직 가리키는 접촉(SSTYP·MSTYP 0)·하중·경계·비반사 경계·원문 대류 경계가 없을 때만 지우고, 남기면 ⚠"
+        },
+        "*OriginShift": {
+          "type": [
+            "string",
+            "number",
+            "integer",
+            "boolean",
+            "array"
+          ],
+          "description": "dx,dy,dz · 기본 없음 — 앞 단계 DROP 이 모델을 옮긴 양(누적 — 그 덱 좌표 = 원래 모델 좌표 + 이 값, DROP 이 dynaintoinitial.txt 에 적는다). 있으면 출력 덱에 *COMMENT KMM_ORIGIN_SHIFT 표지로 적어 다음 충격(DWI)이 원래 좌표 LocationX·Y 를 그만큼 옮겨 친다 — 옮긴 양만, MovetoOriginAutomatic 원복 회전은 보정하지 않는다. 없으면 기준 덱의 표지를 그대로 넘긴다"
+        },
         "*SpecimenModified": {
           "type": [
             "string",
@@ -88,7 +128,7 @@
             "boolean",
             "array"
           ],
-          "description": "까닭(문자열) · 기본 없음 — 앞 단계 충격(DROP_WEIGHT_IMPACT_TEST)이 시편을 잘라 냈거나 강체로 바꿨다는 표시 — 그 충격이 dynaintoinitial.txt 에 적는다. 있으면 DTI 가 까닭을 알리고 rc 1 로 멈춘다(바뀐 시편은 다음 단계로 이어 갈 수 없다)"
+          "description": "까닭(문자열) · 기본 없음 — 앞 단계 충격(DROP_WEIGHT_IMPACT_TEST)이 시편을 잘라 냈거나 강체로 바꿨다는 표시 — 그 충격이 충격점마다 실제로 바꿨을 때만(지운·강체로 바꾼 개수와 함께) dynaintoinitial.txt 에 적는다. 있으면 DTI 가 까닭을 알리고 rc 1 로 멈춘다(바뀐 시편은 다음 단계로 이어 갈 수 없다)"
         }
       },
       "additionalProperties": {

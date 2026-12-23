@@ -70,7 +70,7 @@
             "boolean",
             "string"
           ],
-          "description": "True/False · 기본 False — 그룹별 재료 분리"
+          "description": "True/False · 기본 False — 그룹별 재료 분리 — 아직 없다(True 여도 공통 materials.k, ⚠️)"
         },
         "SharedNodesPolicy": {
           "type": [
@@ -80,14 +80,14 @@
             "boolean",
             "array"
           ],
-          "description": "duplicate 등 · 기본 duplicate — 그룹 경계 공유 절점 처리"
+          "description": "duplicate | first_group · 기본 duplicate — 그룹 경계 공유 절점 처리 — duplicate = 쓰는 그룹 모두에, first_group = 적은 차례 첫 그룹에만"
         },
         "EmitGroupSets": {
           "type": [
             "boolean",
             "string"
           ],
-          "description": "True/False · 기본 True — 그룹 SET 출력"
+          "description": "True/False · 기본 True — 무동작 — 읽어 두기만 하고 쓰지 않는다(값을 바꿔도 출력이 같다)"
         },
         "ModelIndependentSplit": {
           "type": [
@@ -104,7 +104,7 @@
             "boolean",
             "array"
           ],
-          "description": "inline 등 · 기본 inline — 그룹 간 요소 처리"
+          "description": "문자 · 기본 inline — 무동작 — 읽어 두기만 하고 쓰지 않는다(값을 바꿔도 출력이 같다)"
         }
       },
       "additionalProperties": {

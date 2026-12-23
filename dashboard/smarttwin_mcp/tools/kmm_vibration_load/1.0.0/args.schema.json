@@ -43,14 +43,24 @@
             "boolean",
             "array"
           ],
-          "description": "Explicit|Volume 등 · 기본 Explicit — Explicit = PartFactors 계수 그대로, Volume = 부피 비례 (ReferencePart 기준)"
+          "description": "Explicit|VolumeProportional · 기본 Explicit — Explicit = PartFactors 계수 그대로, VolumeProportional = 부피 비(파트 부피 ÷ ReferencePart 부피) — PartList 필요, PartFactors 는 쓰지 않는다. 그 밖의 글(Volume 등)은 멈춘다"
         },
         "ReferencePart": {
           "type": [
             "integer",
             "string"
           ],
-          "description": "정수 · 기본 - — 상대 모드 기준 파트"
+          "description": "정수 · 기본 PartList 첫 파트 — VolumeProportional 기준 파트 — PartList 안에 있어야 한다(없으면 첫 파트 + Warning)"
+        },
+        "LoadTarget": {
+          "type": [
+            "string",
+            "number",
+            "integer",
+            "boolean",
+            "array"
+          ],
+          "description": "Part|NodeSet|SegmentSet · 기본 Part — Part = 파트 몸체 하중(위). NodeSet = *LOAD_NODE_SET(절점마다 계수 ÷ 절점 수, DOF = Direction), SegmentSet = *LOAD_SEGMENT_SET_ID(압력 계수 ÷ 넓이, 면 법선 방향 — Direction 안 씀). 곡선 = 대상 셋 하나의 합력, LoadType Force·RelativeMode Explicit 만"
         }
       },
       "additionalProperties": {

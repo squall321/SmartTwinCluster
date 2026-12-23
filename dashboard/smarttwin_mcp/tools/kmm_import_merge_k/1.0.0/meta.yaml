@@ -17,7 +17,7 @@ description: |
   # 키
   | 키 | 형식 | 기본 | 설명 |
   |---|---|---|---|
-  | `ImportFile` | 경로 | - | 붙일 .k (파트·절점·요소·단면·셋·접촉 ID 는 기준 덱 뒤로 재번호) |
+  | `ImportFile` | 경로 | - | 붙일 .k (파트·절점·요소·단면·셋·접촉 ID 는 기준 덱 뒤로 재번호). 상대 경로는 작업 폴더 기준 — 하위 폴더(imp/imp.k)도, 그 덱의 인클루드는 그 덱 폴더 기준 |
 
   # 사례 — new_part.k 를 base_model 에 합침
   ```text
@@ -33,8 +33,12 @@ description: |
   - 출력: base_model_imported.k
 
   # 주의
-  - 재질 MID·EOS·HOURGLASS·곡선 LCID·좌표계 CID 는 번호를 지킨다(공통 DB). 같은 번호에 내용이 다른 곡선·HOURGLASS 는 기준 덱 것을 남기고 🔴(종료 코드 3).
-  - 구속·부분 감쇠·강체벽·INTERFACE·하중·초기 조건과 KMM 이 해석하지 않는 원문 키워드는 번호를 밀 수 없어 옮기지 않고 🔴(종료 코드 3) — 로그 목록을 보고 병합 뒤 직접 넣을 것.
+  - 재질 MID·EOS·HOURGLASS·곡선 LCID·좌표계 CID 는 번호를 지킨다(공통 DB). 같은 번호에 내용이 다른 곡선·HOURGLASS 는 기준 덱 것을 남기고 🔴(종료 코드 3). 가져온 곡선 번호가 기준 덱 원문 곡선류(*DEFINE_CURVE_FUNCTION·*DEFINE_TABLE·*DEFINE_FUNCTION 등·통과 인클루드 곡선)와 겹치면 ⚠️ 만(출력에 두 벌 — 사용자 결정 B52 전).
+  - 구속(*CONSTRAINED_NODE_SET·NODAL_RIGID_BODY·INTERPOLATION·RIGID_BODIES(_SET — PIDC 는 파트 셋 번호)·EXTRA_NODES·JOINT_SPHERICAL)·부분 감쇠(*DAMPING_PART_*)·강체벽(*RIGIDWALL_PLANAR 네 꼴·GEOMETRIC_FLAT_DISPLAY)·덱 D2R(*DEFORMABLE_TO_RIGID·_AUTOMATIC·_INERTIA)은 지닌 번호(PID·절점·셋·접촉·벽 차례·SWSET)를 같이 밀어 옮긴다. 가져온 벽은 기준 덱 벽(KMM 이 해석하지 않는 원문 벽 포함 — 한 블록 여러 벽은 R16 카드 세트로 센다) 뒤에 붙고, 가져온 D2R CODE 1·3 ENTNO 는 그 벽 수만큼 민다(*RIGIDWALL_FORCE_TRANSDUCER 는 벽이 아니다 — 가져온 변환기는 TID 를 기준 덱 변환기 최댓값만큼·RWID 를 옮긴 _ID 벽의 새 번호로·NSID 를 셋 오프셋만큼 밀어 옮기고, 번호 카드 없는 벽·옮기지 않은 벽을 가리키면 🔴). NSID 0(모든 절점 추적) 강체벽은 합친 모델에서 다른 덱 절점도 추적해 뜻이 바뀐다 — 옮기되 ⚠️(가져온 벽·기준 덱 벽 모두).
+  - 하중(*LOAD_NODE_POINT·*LOAD_SEGMENT(_SET))·초기 조건(*INITIAL_VELOCITY(_NODE·_GENERATION)·*INITIAL_STRESS_SOLID(_SET))·원문 *BOUNDARY_NON_REFLECTING·*INTERFACE_SPRINGBACK_LSDYNA 도 절점·요소·셋·파트 번호를 밀어 옮긴다. 몸체 하중(*LOAD_BODY_*)은 기준 덱에 같은 값이 있으면 기준 덱 것을 쓴다.
+  - 밀 번호를 정할 수 없는 것(BOXID 강체벽, 기준 덱 원문 강체벽 블록을 카드 세트로 나눌 수 없을 때의 가져온 벽, 옮기지 않은 파트·셋·접촉·벽을 가리키는 D2R 과 그 짝, 모든 절점·모든 강체·BOXID 에 거는 초기 속도, 기준 덱과 다른 몸체 하중, 기준 덱에 이미 있는 스프링백 경계)과 그 밖의 INTERFACE·하중·초기 조건·KMM 이 해석하지 않는 원문 키워드는 옮기지 않고 🔴(종료 코드 3) — 로그 목록을 보고 병합 뒤 직접 넣을 것.
+  - 기준 덱이 *INCLUDE 로 남기는 파일(IGA 자동 보존·*PreserveIncludes)의 번호도 넘게 민다 — 2026-12-23 전에는 IGA 카드가 없는 덱을 가져오면 그 파일과 같은 PID·NID·EID·SECID 가 두 벌이었다. 그 파일을 읽을 수 없으면 🔴(종료 코드 3).
+  - IGA 카드(*IGA_·*SECTION_IGA_·*SET_IGA_)는 R16 에서 번호 칸을 확인한 카드만 있으면 IGA 번호를 기준 덱 IGA 번호 뒤로 함께 밀어 옮긴다. 모르는 IGA 카드(*IGA_DEV_…, …_BEZIER_XYZ·BASIS_TRANSFORM)나 읽을 수 없는 칸이 하나라도 있으면 IGA 카드를 하나도 옮기지 않고 이름과 까닭을 🔴 로 알린다(종료 코드 3) — FEM_TO_IGA·KooRemapper 가 만든 IGA 파일은 *IGA_DEV_ 카드를 써서 아직 가져올 수 없다(*INCLUDE 로 붙일 것).
   - CONTROL·DATABASE·DAMPING_GLOBAL 설정은 기준 덱 것을 쓴다(가져온 설정은 알리기만 한다).
 
   관련 모드: MERGE_K

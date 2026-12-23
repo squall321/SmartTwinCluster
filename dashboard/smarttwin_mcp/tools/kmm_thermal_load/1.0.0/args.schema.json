@@ -46,6 +46,20 @@
           ],
           "description": "실수 · 기본 없음 — CONTROL_TERMINATION DTMIN"
         },
+        "KeepDeckDatabase": {
+          "type": [
+            "boolean",
+            "string"
+          ],
+          "description": "True/False · 기본 False — 덱에 이미 있는 *DATABASE_NODOUT·ELOUT·NCFORC·BINARY_D3PLOT·BINARY_INTFOR 를 모든 칸 그대로 두고 없는 카드만 시나리오 값으로 만든다. 끄면(기본) 다섯을 통째로 바꾼다(NODOUT·ELOUT·NCFORC = DT dt·BINARY 1·LCUR 0, D3PLOT·INTFOR = DTCYCL dt·LCDT 빈칸·NPLTC int(종료 시간/dt)). RCFORC·MATSUM·GLSTAT 등은 어느 쪽이든 덱 그대로 (2026-12-14)"
+        },
+        "KeepDeckEndTime": {
+          "type": [
+            "boolean",
+            "string"
+          ],
+          "description": "True/False · 기본 False — 덱 *CONTROL_TERMINATION ENDTIM 을 지킨다 — 이 모드의 종료 시간이 덱 ENDTIM 이 되고 d3plot·INTFOR NPLTC 등 종료 시간에서 셈하는 값도 그 값으로. 끄면(기본) 덱 ENDTIM 을 TFinal(없으면 RampTimeS) 로 바꾼다. 덱에 *CONTROL_TERMINATION 이 없으면 ⚠️ 뒤 TFinal(없으면 RampTimeS) 로 만든다. 덱 ENDTIM 이 0 이하거나 값이 True/False 가 아니면 종료 코드 1 (2026-12-14)"
+        },
         "DefaultCTE": {
           "type": [
             "number",
@@ -98,7 +112,7 @@
             "boolean",
             "array"
           ],
-          "description": "SI 등 · 기본 SI — ICPower 단위계"
+          "description": "SI | tonmm · 기본 SI — ICPower Materials 값의 단위계 — SI(rho kg/m³·hc J/kg·K·tc W/m·K, KMM 이 rho×1e-12·hc×1e6 로 ton-mm-s 덱 값으로 바꾼다) 또는 tonmm(덱 값 그대로). SI 에 ton-mm-s 값을 적으면 두 번 바뀐다"
         },
         "InitialTemperatureC": {
           "type": [
@@ -106,6 +120,13 @@
             "string"
           ],
           "description": "실수 · 기본 25 — ICPower 초기 온도"
+        },
+        "DynainDynamicRelaxation": {
+          "type": [
+            "boolean",
+            "string"
+          ],
+          "description": "True|False · 기본 False — 다음 단계로 넘기는 열응력을 DR 로 안정화 — RunDirectoryMode 의 dynaintoinitial.txt 에 *DynamicRelaxation 을 적어 이월 덱(_dti.k)에 *CONTROL_DYNAMIC_RELAXATION 이 실린다(DROP_ATTITUDE 와 같은 키). THERM 덱 자체는 그대로, ICPower pass1 은 이월 입구가 없다"
         }
       },
       "additionalProperties": {

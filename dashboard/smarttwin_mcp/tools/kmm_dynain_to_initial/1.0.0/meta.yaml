@@ -20,13 +20,20 @@ description: |
   | `*DynainPath` | 경로 | dynain | dynain 파일 |
   | `*IncludeStress` | True/False | True | 응력도 이어받기 |
   | `*RemoveDynamicRelaxation` | True/False | True | 기존 DR 카드 제거 |
-  | `*DynamicRelaxation` | True/False | False | 새 DR 추가 (Nrcyck/Tol/Fctr/Term 접미 키) |
+  | `*DynamicRelaxation` | True/False | False | 새 DR 카드 한 장 추가 (Nrcyck/Tol/Fctr/Term 접미 키) — 다른 *CONTROL_*·*DATABASE_* 는 DR 없는 DTI 와 같게 그대로 둔다(예전엔 모두 지워 질량 스케일링·HOURGLASS·출력이 기본값으로 바뀌었다) |
   | `*MovetoOriginAutomatic` | True/False | False | 모델을 원점으로 |
   | `*MovetoOriginbyNode` | 정수 | [] | 지정 절점 기준 원점 이동 |
-  | `*RemovePartbyID / *RemovePartbyName` | 리스트 | [] | 파트 제거 (바닥판 등) — 그 파트를 종·주 면 파트(SSTYP·MSTYP 3)로 쓰는 접촉, 그 파트의 강체 처방 운동·초기 속도 GENERATION(STYP 2)·*SET_PART 번호도 지운다(비게 된 파트 묶음은 지우고, 그 묶음을 쓰는 접촉이 남으면 ⚠) |
+  | `*RemovePartbyID / *RemovePartbyName` | 리스트 | [] | 파트 제거 (바닥판 등) — 그 파트를 종·주 면 파트(SSTYP·MSTYP 3)로 쓰는 접촉, 그 파트의 강체 처방 운동·초기 속도 GENERATION(STYP 2)·*SET_PART 번호도 지운다(비게 된 파트 묶음은 지우고, 그 묶음을 쓰는 접촉이 남으면 ⚠). 지운 파트의 절점을 쓰는 세그먼트(RobustContact·NonReflectingBoundary 의 바닥판 면)는 *SET_SEGMENT 에서 빼고, 비게 된 셋과 그 셋을 가리키는 *BOUNDARY_NON_REFLECTING·접촉(SSTYP·MSTYP 0)도 지운다(⚠) |
   | `*RemoveContactbyID` | 정수 리스트 | [] | 접촉 제거 — 없어진 접촉을 ENTNO 로 가리키는 덱 *DEFORMABLE_TO_RIGID_AUTOMATIC(CODE 2·4)도 짝 스위치와 함께 지운다. KMM 이 해석하지 않는 원문 접촉은 지우지 못하고 ⚠ 로 알린다(그 D2R 도 남는다) |
   | `*RemoveRigidWallbyID` | 정수 리스트 | [] | 강체벽 제거 — 앞 단계 DROP 이 만든 바닥 벽(DROP 이 dynaintoinitial.txt 에 번호를 적는다). 덱에 그 번호의 벽이 없으면 ⚠ |
-  | `*SpecimenModified` | 까닭(문자열) | 없음 | 앞 단계 충격(DROP_WEIGHT_IMPACT_TEST)이 시편을 잘라 냈거나 강체로 바꿨다는 표시 — 그 충격이 dynaintoinitial.txt 에 적는다. 있으면 DTI 가 까닭을 알리고 rc 1 로 멈춘다(바뀐 시편은 다음 단계로 이어 갈 수 없다) |
+  | `*RemoveMaterialbyID / *RemoveSectionbyID` | 정수 리스트 | [] | 재질·단면 제거 — 앞 단계 DROP 이 만든 바닥판 재질·단면(DROP 이 바닥판 *RemovePartbyID 와 함께 번호를 적는다)과 앞 단계 충격(DROP_WEIGHT_IMPACT_TEST)이 만든 충격체·벽·댐퍼·앞·가운데 단·강체 짝 재질·단면(덱에 있던 재질 — MaterialIDImpactor 등이 가리킨 것 — 은 적지 않는다). 그 파트를 지운 뒤 남은 파트(강체 짝·복합재 층 포함)가 쓰지 않을 때만 지우고, 아직 쓰면 ⚠ 로 알린다. 예전엔 남아 단계마다 RigidWall·충격체 재질이 쌓였고 OutsideRigid* 는 남은 재질마다 강체 짝을 또 만들어 늘었다 |
+  | `*RemoveNodeSetbyID / *RemovePartSetbyID` | 정수 리스트 | [] | 셋 제거 — 앞 단계 DROP 이 만든 기기 절점 셋 AllNodes(초기 속도·바닥 벽이 쓴다)와 바닥 접촉 파트 셋 DropContact_OuterParts(DROP 이 번호를 적는다), 앞 단계 THERMAL_LOAD 환경 조건(규정 온도)의 외피 절점 셋(THERM 이 적는다), 앞 단계 VIBRATION_LOAD 의 파트별 하중 셋 VibLoad_PSID_<PID>(VIBRATION 이 적는다). 그 셋을 쓰던 카드를 지운 뒤 아직 가리키는 초기 속도·강체벽·경계·접촉·springback 묶음·원문 규정 온도 경계가 없을 때만 지우고(IncludeStress False 면 초기 속도가 남아 AllNodes 도 남긴다), 남기면 ⚠. 예전엔 _dti.k 로 넘어가 단계마다 쌓였다 |
+  | `*RemoveCurvebyID` | 정수 리스트 | [] | 곡선 제거 — 앞 단계 충격(DROP_WEIGHT_IMPACT_TEST)이 만든 받침 벽 처방 운동 곡선(DWI 가 번호를 적는다 — 덱에 있던 곡선은 적지 않는다), 앞 단계 THERMAL_LOAD 의 환경 온도 곡선 Ambient_temp_curve(THERM 이 적는다)와 앞 단계 VIBRATION_LOAD 의 진동 곡선(VIBRATION 이 적는다). 그 곡선을 쓰던 카드(벽 처방 운동·환경 조건 경계·진동 하중)를 지운 뒤, 남은 카드(경계·하중·감쇠·재질·제어·출력·접촉 등 KMM 이 해석한 카드, 원문 열 경계의 HLCID·TLCID)가 쓰지 않을 때만 지우고 아직 쓰면 ⚠. 예전엔 _dti.k 로 넘어가 단계마다 하나씩 쌓였다 |
+  | `*RemoveLoadbyCurveID` | 정수 리스트 | [] | 진동 하중 제거 — 앞 단계 VIBRATION_LOAD 가 만든 진동 곡선 번호(VIBRATION 이 적는다). 그 곡선을 쓰는 하중 카드 — 원문 *LOAD_BODY_GENERALIZED_SET_PART·_SET_NODE(카드 1 셋째 칸 LCID)·*LOAD_NODE_SET(줄마다)과 KMM 이 해석한 하중(*LOAD_SEGMENT_SET_ID 등) — 만 지우고 같은 블록의 다른 하중은 둔다. 곡선·하중 파트 셋보다 먼저 지운다(그 곡선·셋은 *RemoveCurvebyID·*RemovePartSetbyID). 남기면 다음 단계 덱의 시간이 0 부터 다시 가 진동이 처음부터 다시 걸린다. 그런 하중이 없으면 ⚠ |
+  | `*RemoveConvectionBoundarybySetID / *RemoveTemperatureBoundarybySetID` | 정수 리스트 | [] | 환경 조건 경계 제거 — 앞 단계 THERMAL_LOAD 가 Ambient 로 만든 *BOUNDARY_CONVECTION_SET(대류 — 외피 세그먼트 셋 번호)·*BOUNDARY_TEMPERATURE_SET(규정 온도 — 외피 절점 셋 번호). 두 경계 카드에는 번호 칸이 없어 THERM 이 가리키는 셋 번호를 적는다. 그 셋을 가리키는 카드 묶음만 지우고, 같은 덱의 사용자 원문 열 경계(다른 셋)는 그대로 두고 ⚠️. 예전엔 _dti.k 로 넘어가 THERM → THERM 둘째 단계부터 대류(규정 온도)가 두 번 걸렸고 — 다음 단계 덱의 시간은 0 부터 다시 가 앞 단계 환경 온도가 처음부터 다시 걸린다 — 낙하 덱에도 남았다 |
+  | `*RemoveSegmentSetbyID` | 정수 리스트 | [] | 세그먼트 셋 제거 — 앞 단계 THERMAL_LOAD 환경 조건(대류)의 외피 세그먼트 셋 Ambient_PID<n>(THERM 이 번호를 적는다). 그 셋을 쓰던 대류 경계를 지운 뒤 아직 가리키는 접촉(SSTYP·MSTYP 0)·하중·경계·비반사 경계·원문 대류 경계가 없을 때만 지우고, 남기면 ⚠ |
+  | `*OriginShift` | dx,dy,dz | 없음 | 앞 단계 DROP 이 모델을 옮긴 양(누적 — 그 덱 좌표 = 원래 모델 좌표 + 이 값, DROP 이 dynaintoinitial.txt 에 적는다). 있으면 출력 덱에 *COMMENT KMM_ORIGIN_SHIFT 표지로 적어 다음 충격(DWI)이 원래 좌표 LocationX·Y 를 그만큼 옮겨 친다 — 옮긴 양만, MovetoOriginAutomatic 원복 회전은 보정하지 않는다. 없으면 기준 덱의 표지를 그대로 넘긴다 |
+  | `*SpecimenModified` | 까닭(문자열) | 없음 | 앞 단계 충격(DROP_WEIGHT_IMPACT_TEST)이 시편을 잘라 냈거나 강체로 바꿨다는 표시 — 그 충격이 충격점마다 실제로 바꿨을 때만(지운·강체로 바꾼 개수와 함께) dynaintoinitial.txt 에 적는다. 있으면 DTI 가 까닭을 알리고 rc 1 로 멈춘다(바뀐 시편은 다음 단계로 이어 갈 수 없다) |
 
   # 사례 — dynain 응력 이어받고 바닥판(파트 23) 제거
   ```text
@@ -44,7 +51,7 @@ description: |
   *End
   ```
 
-  # 사례 — 누적 낙하 다음 단계 — 앞 단계 DROP 이 적는 꼴(바닥판 파트·바닥 접촉·바닥 강체벽 제거)
+  # 사례 — 누적 낙하 다음 단계 — 앞 단계 DROP 이 적는 꼴(바닥판 파트·재질·단면·바닥 접촉·바닥 강체벽·KMM 셋 제거)
   ```text
   *Inputfile
   drop_step1.k
@@ -56,11 +63,56 @@ description: |
   *RemoveDynamicRelaxation,True
   *MovetoOriginAutomatic,True
   *RemovePartbyID,900
+  *RemoveMaterialbyID,900
+  *RemoveSectionbyID,900
   *RemoveContactbyID,900
   *RemoveRigidWallbyID,1
+  *RemoveNodeSetbyID,1
+  *RemovePartSetbyID,2
   **EndDynainToInitial
   *End
   ```
+
+  # 사례 — 누적 충격 다음 단계 — 앞 단계 DROP_WEIGHT_IMPACT_TEST 가 적는 꼴(충격 장치 파트·재질·단면·접촉·벽 처방 운동 곡선 제거)
+  ```text
+  *Inputfile
+  DropWeightImpactTestSet.k
+  *Mode
+  DYNAIN_TO_INITIAL,1
+  **DynainToInitial,1
+  *DynainPath,dynain
+  *IncludeStress,True
+  *RemoveDynamicRelaxation,True
+  *MovetoOriginAutomatic,True
+  *RemovePartbyID,2,3,4
+  *RemoveMaterialbyID,2,3,4
+  *RemoveSectionbyID,2,3,4
+  *RemoveCurvebyID,1
+  *RemoveContactbyID,1,2
+  **EndDynainToInitial
+  *End
+  ```
+
+  # 사례 — 누적 열 다음 단계 — 앞 단계 THERMAL_LOAD(Ambient 대류 + 환경 온도 곡선)가 적는 꼴(환경 조건 경계·외피 셋·곡선 제거)
+  ```text
+  *Inputfile
+  ThermalSet.k
+  *Mode
+  DYNAIN_TO_INITIAL,1
+  **DynainToInitial,1
+  *DynainPath,dynain
+  *IncludeStress,True
+  *RemoveDynamicRelaxation,True
+  *RemoveConvectionBoundarybySetID,1
+  *RemoveSegmentSetbyID,1
+  *RemoveCurvebyID,2
+  **EndDynainToInitial
+  *End
+  ```
+
+  # 주의
+  - dynain 에 요소가 하나라도 있는 파트의 빠진 요소는 앞 단계에서 침식(삭제)된 것으로 보고 뺀다(⚠️ — 그 요소만 쓰던 절점은 요소 없이 앞 단계 자리로 남는다). dynain 에 요소가 하나도 없는 파트(springback 묶음 밖)는 그대로 두고 ⚠️. 요소 카드가 없는 dynain 은 가리지 않는다
+  - dynain 의 경계는 덱에 합친다 — LS-DYNA dynain 은 springback 묶음 절점의 SPC 를 *BOUNDARY_SPC_NODE(절점마다 한 줄)로 다시 싣는다(덱이 *BOUNDARY_SPC_SET 으로 준 구속도). 덱 경계(SPC_NODE·SPC_NODE_ID·SPC_SET 셋 절점)가 그 절점에 같은 CID·DOF 를 이미 걸면 그 줄은 빼 한 벌만 둔다. 그 밖의 경계(덱 전체를 dynain 으로 준 경우 등)는 종류·대상·값이 같으면(번호·제목 빼고) 뺀다. 덱에 없는 구속·경계는 더하고 ⚠️ — 종류·번호가 같은데 내용이 다르면 둘 다 둔다
 
   관련 모드: DROP_ATTITUDE
 

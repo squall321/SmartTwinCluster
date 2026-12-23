@@ -16,14 +16,18 @@ description: |
   | `position_source.manual.file` | 경로 | - | JSON {"positions": [...]}(scenario.json 기준) — positions 와 함께 쓰지 않는다 |
   | `position_source.face` | 문자 | - | sites.csv 의 face 칸(TOP·BOT) — 표시만 |
   | `simulation_params.impact.type` | Sphere \| cylinder | Sphere | 충격추 형상 |
-  | `simulation_params.impact.dimension` | 실수 | 0.008 | 구 반지름 |
-  | `simulation_params.impact.cylinder_stages` | 배열 | - | [front, back] 또는 [front, mid, back]. 각 role, diameter, outer_diameter(front), height, density, youngs_modulus, poisson |
-  | `simulation_params.impact.height` | 실수 | 0.5 | 낙하 높이 (모델 단위) |
+  | `simulation_params.impact.dimension` | 실수 | 0.008 (mm 덱 8) | 구 반지름 — 없으면 prepare 가 덱 단위계로 |
+  | `simulation_params.impact.cylinder_stages` | 배열 | - | [front, back] 또는 [front, mid, back]. 각 role, diameter, outer_diameter(front), height, density, youngs_modulus, poisson, material_id |
+  | `simulation_params.impact.height` | 실수 | 0.5 (mm 덱 500) | 낙하 높이 (모델 단위) — 없으면 prepare 가 덱 단위계로 |
   | `simulation_params.impact.gravity` | 실수 | 재질 밀도로 판정 | 자유낙하 g (모델 단위, --help units) |
   | `simulation_params.impact.mesh_size / offset_distance` | 실수 | 미지정 → KMM 이 치수로 정함 / 1e-5 | 충격추 요소 크기 / 초기 간격 |
   | `simulation_params.impact.dimension_damper` | [폭,높이,길이] | 미지정 → KMM 이 단위계로 정함 | 댐퍼 보 치수 (ton-mm-s 1,1,1 / SI 0.001×3) |
   | `simulation_params.impact.density / youngs_modulus / poisson_ratio` | 실수 | 7.85e-9 / 2.01e5 / 0.3 | 구 재질 (실린더는 stage 값 우선, back 단 = 본체) |
-  | `simulation_params.impact.tFinal / dt / dtmin` | 실수 | 0.001 / 1e-6 / - | 시간 |
+  | `simulation_params.impact.tFinal / dt / dtmin` | 실수 | 0.001 / 1e-6 / 덱 값 그대로 (시간 ms 덱 1 / 0.001) | 시간. dtmin 은 simulation_params.dtmin 보다 앞서고, 둘 다 없고 DR 도 꺼져 있으면 덱 DTMIN 이 그대로 |
+  | `simulation_params.impact.material_id` | 정수 | 없음(새 재질) | 충격추 본체 재질을 덱 재질 MID 로(KMM MaterialIDImpactor — 덱 *MAT_RIGID 도 된다). 실린더 단이면 본체 = 뒤 단 — cylinder_stages[-1].material_id 가 앞서고, 앞 단·가운데 단 material_id 는 MaterialIDImpactorFront·Mid |
+  | `simulation_params.impact.rigid_body / elform` | bool / 정수 | false / 없음(KMM 기본 — 탄성·ELFORM 1) | 충격추를 강체로(KMM ImpactorRigidBody) · 충격추 솔리드 ELFORM(KMM ImpactorElform — 사면체 10·13). 기본 바꿈은 B61 |
+  | `simulation_params.impact.d3plot_dt` | 실수 | 없음(dt 하나) | d3plot 간격만 따로(KMM D3plotDt) — 이력 *DATABASE_*(NODOUT·ELOUT·NCFORC·INTFOR) 간격은 dt 그대로 |
+  | `simulation_params.impact.keep_deck_database / keep_deck_endtime` | bool | simulation_params 값 | 덱 *DATABASE_*·ENDTIM 을 그대로(KMM KeepDeckDatabase·KeepDeckEndTime — --help DROP 의 같은 키). 이 IMPACT 단계에서 simulation_params.keep_deck_* 보다 앞선다 |
   | `simulation_params.wall.density / youngs_modulus / poisson_ratio / num_x,y,z` | - | 1e-9 / 1e4 / 0.3 / 10 | 바닥 벽 |
 
   # 사례 — 반지름 8 mm 강구, 80×80 영역 3×3 위치, 500 mm 낙하
@@ -204,8 +208,9 @@ description: |
 
   # 주의
   - impact 아래 모르는 키·하위 객체(예 "sphere": {"diameter": …})는 러너가 읽지 않는다 — prepare 가 경고한다. 구 크기는 impact.dimension(반지름)
-  - height·dimension·dt·tFinal 기본값은 SI 크기다 — mm 모델이면 꼭 줄 것(prepare 가 경고). dt 가 d3plot·ELOUT·NODOUT·INTFOR 간격
-  - 제출 전 관문: KooChainRun prepare scenario.json --check-impact [--sample N|all] — 충격추 요소(몸통 0 거절)·질량·VZ 대 √(2gh)·자리 오차·접촉 겹침·상태 수
+  - height·dimension·dt·tFinal 을 주지 않으면 prepare 가 모델 덱 단위계(재질 밀도 — 못 정하면 gravity)로 바꿔 runner_config 의 impact 에 적고 알린다(mm 덱: 높이 500·반지름 8, 시간 ms 덱: dt 0.001·tFinal 1, 기록 simulation_params.impact_unit_defaults). SI 덱·단위계 모름이면 SI 크기 그대로. 재질 기본값(밀도 7.85e-9·E 2.01e5·벽 1e-9·1e4)은 mm-t-s 크기 — 다른 단위계면 알리기만 한다. dt 가 d3plot·ELOUT·NODOUT·INTFOR 간격
+  - 제출 전 관문: KooChainRun prepare scenario.json --check-impact [--sample N|all] — 충격추 요소(몸통 0 거절)·질량·VZ 대 √(2gh)·자리 오차·접촉 겹침·상태 수 · 충격추 파트마다 ELFORM·강체 여부와 d3plot 간격(한 줄 + impact_gate.csv impactor_elform·impactor_rigid) — 탄성 재질에 ELFORM 1 이면 ⚠️ 만
+  - material_id·rigid_body·elform·d3plot_dt·keep_deck_* 는 그 키를 읽는 KMM 판(v143 다음 판)에서만 뜻이 있다(material_id 는 옛 KMM 도 읽는다). 옛 KMM(v143 까지)은 나머지 줄을 무시하고 0 으로 끝나는데, 러너·prepare --check-impact 관문은 KMM 출력에 [ImpactorRigidBody]·[ImpactorElform]·[D3plotDt]·[KeepDeckDatabase]·[KeepDeckEndTime] 표식이 없으면 KMM 판 어긋남으로 그 스텝을 실패로(관문은 거절) 둔다. 줄은 tFinal·dt 줄 앞에 써서, 옛 KMM 이 D3plotDt·KeepDeckEndTime 을 글자 조각 'dt' 로 잘못 읽어도 뒤 dt 줄이 덮는다
 
   # MCP 로 부르는 법
   - 위 첫 사례가 기본 시나리오다. 바꿀 부분만 `scenario` 로 준다(딥머지, 목록은 통째 교체 — scenarios 를 주면 사례의 scenarios 가 통째로 바뀌므로 사례 형식을 그대로 따를 것).

@@ -27,7 +27,7 @@ description: |
   | `VectorRotation` | 3 실수 | - | X 축을 이 벡터로 정렬 |
   | `VectortoVectorRotation` | 6 실수 | - | 벡터1 → 벡터2 정렬 |
   | `Scale` | 3 실수 | - | 원점 기준 배율 |
-  | `Mirror` | XY\|YZ\|XZ | - | 평면 대칭 + 요소 연결 순서 반전 |
+  | `Mirror` | XY\|YZ\|XZ | - | 평면 대칭 + 요소 연결 순서 반전 (대소문자·쉼표 뒤 공백 무관, 그 밖 평면은 ⚠️ 뒤 건너뜀) |
 
   # 사례 — 10 mm 올리고 Z 축 90° 회전, 0.001 배(mm→m)
   ```text
@@ -44,7 +44,14 @@ description: |
   ```
 
   # 주의
-  - 키는 Translation (Translate 아님 — Translate 는 무시된다).
+  - 키는 Translation (Translate 아님 — 모르는 줄은 ⚠️ 뒤 하지 않는다).
+  - 좌표 카드도 같이 옮긴다 — 원문 *DEFINE_BOX(_LOCAL)·*DEFINE_VECTOR·*DEFINE_COORDINATE_VECTOR·*DEFINE_SD_ORIENTATION·*DATABASE_CROSS_SECTION_PLANE·*_INERTIA·*BOUNDARY_PRESCRIBED_MOTION_SET 카드 3 과 해석한 강체벽·*INITIAL_VELOCITY_GENERATION(점·방향·속도·돌림·길이·텐서를 R16 뜻대로, 값이 바뀐 칸만). 회전 뒤 축에 나란하지 않은 전역 *DEFINE_BOX 는 *DEFINE_BOX_LOCAL 로 바뀐다. 배율은 기하만 — 질량·속도 크기는 그대로.
+  - 축마다 다른 배율에서 뜻이 갈리는 카드(법선·속도·텐서)와 *DEFINE_BOX_ADAPTIVE 같은 변형·원문 강체벽 변형은 덱 그대로 두고 ⚠️ 로 알린다(종료 코드 0). 원문 강체벽 변형(*RIGIDWALL_PLANAR_FINITE·_MOVING·*RIGIDWALL_GEOMETRIC_* 등)은 평행 이동·회전·거울이면 점 칸(꼬리·법선 머리·모서리 머리·CYLINDER DEFORM 점)과 방향(ORTHO d·MOTION VX~VZ)을 옮긴다 — 거울의 유한 평면은 원점을 LENM 쪽으로, 거울의 DEFORM 돌림 곡선(LCIDA·LCIDG)은 덱 그대로 + ⚠️. 등방 배율(2026-12-12)은 R16 카드별 길이 칸(PLANAR OFFSET·LENL·LENM, FLAT·PRISM LENL·LENM·LENP, CYLINDER RADCYL·LENCYL·VL·HEIGHT, SPHERE RADSPH)도 s 배 — 축마다 다른 배율과 곡선 값이 길이인 꼴(MOTION OPT 1 변위 곡선·DEFORM LCIDR·LCIDB)은 덱 그대로 + ⚠️. DROP_ATTITUDE 원점 이동도 같은 규칙. *DEFINE_COORDINATE_SYSTEM_IGES(축을 IGES 파일에서 읽는다)는 덱 그대로 + ⚠️. CIDL 이 *DEFINE_COORDINATE_VECTOR 인 *DEFINE_COORDINATE_SYSTEM 은 옮긴 벡터 좌표계 축으로 국부 좌표를 다시 센다(전역 점이 모델과 같은 변환 — 2026-12-12). CIDL 이 점 좌표계·*DEFINE_COORDINATE_NODES 면 이동·회전은 그 좌표계를 따라가고, 거울·배율은 옮긴 축으로 다시 센다(2026-12-23). 거울에서 국부 z 축은 LS-DYNA 가 x × y(오른손)로 세워 거울상의 반대쪽이다 — CIDL 좌표계가 있으면 🔴 로 번호를 알린다(종료 코드 0).
+  - DOF 9·10·11 처방 운동(카드 3 회전축)은 이동·배율·90° 배수 회전·좌표 평면 거울을 따라간다(축·DOF·SF 부호). 그 밖의 회전은 축이 전역 축에 평행하지 않아 🔴 종료 코드 3.
+  - 방향 칸도 옮긴다 — 속도(*INITIAL_VELOCITY·_NODE·_RIGID_BODY)·힘(*LOAD_NODE_POINT DOF 1·2·3)·*LOAD_BODY_VECTOR·*LOAD_BODY_GENERALIZED·원문 ORTHO a·d·빔 방향·오프셋은 벡터로 돌리고, SPC 고정 플래그·처방 운동·*LOAD_NODE·*LOAD_RIGID_BODY 의 DOF 1·2·3·5·6·7·*LOAD_BODY_X·Y·Z·RX·RY·RZ 는 그 축이 다시 전역 축으로 갈 때만 축·SF 부호를 바꾸고 아니면 그대로 + ⚠️(종료 코드 0). CID·ICID 국부 좌표 칸은 그대로.
+  - 재질 방향도 옮긴다 — *MAT 카드의 AOPT 1·4 점 P 는 점, 2·3·4 벡터 a·v·d 는 벡터(원문 *MAT_002·_002_ANIS·_T02·_086·_033_96·_122·_226·_036·_133 과 *MAT_COMPOSITE_DAMAGE·_ENHANCED_COMPOSITE_DAMAGE), 원문 *BOUNDARY_SPC_SYMMETRY_PLANE 의 점·법선·TOL 도. 거울의 재질 카드 각(BETA)·AOPT 0 축·이방성 강성, 카드 차례를 읽지 않는 AOPT 재질, *MAT_ADD_PZELECTRIC 의 AOPT 1·2 점·벡터, long 블록, 몸체 기준이 아닌 *BOUNDARY_PRESCRIBED_ORIENTATION_RIGID(방향 곡선)는 덱 그대로 + ⚠️(종료 코드 0).
+  - 거울(쌓인 변환의 행렬식 음수)은 셸·두꺼운 셸 재질 각의 부호도 바꾼다 — 층 각 B(*SECTION_SHELL·_TSHELL ICOMP 1, *PART_COMPOSITE·_TSHELL·_LONG·_CONTACT)와 요소 BETA(*ELEMENT_SHELL_THICKNESS·*ELEMENT_TSHELL_BETA). 층의 MID·TMID 가 기준축이 거울상으로 가는 재질일 때만(셸 AOPT 2·음수·3, 두꺼운 셸 AOPT 3 — AOPT 3 은 재질 카드 BETA 0) — 그 밖(AOPT 0·이방성 *MAT_ANISOTROPIC_ELASTIC 등)은 덱 그대로 + ⚠️, 등방 재질의 각은 그대로(R16 *ELEMENT_SHELL Remark 5: θ_i = BETA + B_i, 법선 둘레). 원문 *ELEMENT_SOLID_ORTHO 의 BETA 꼴(d 0)은 재질 AOPT 3 이면 부호를 바꾸고 AOPT 2·음수면 그대로 맞아 그대로, 그 밖은 ⚠️.
+  - Mirror 는 원문 요소 줄의 절점 차례도 뒤집는다 — *ELEMENT_TSHELL, 8절점 *ELEMENT_SOLID_TET4TOTET10·H8TOH20/27/64·ORTHO, 3·4절점 *ELEMENT_SHELL_ THICKNESS·MCID·OFFSET·DOF. 원문 꼴의 재질 각도(*ELEMENT_SHELL_BETA·COMPOSITE)·고차 요소는 덱 그대로 + ⚠️. 오면체는 읽은 꼴 그대로 — R16 꼴 N2 N1 N4 N3 N5 N5 N6 N6, 셸·응집 꼴(N1 N2 N3 N3 N4 N5 N6 N6) N2 N1 N3 N3 N5 N4 N6 N6.
 
   관련 모드: PART_TRANSLATE
 

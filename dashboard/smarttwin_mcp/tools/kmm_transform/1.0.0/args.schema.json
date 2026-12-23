@@ -73,7 +73,7 @@
             "boolean",
             "array"
           ],
-          "description": "XY|YZ|XZ · 기본 - — 평면 대칭 + 요소 연결 순서 반전"
+          "description": "XY|YZ|XZ · 기본 - — 평면 대칭 + 요소 연결 순서 반전 (대소문자·쉼표 뒤 공백 무관, 그 밖 평면은 ⚠️ 뒤 건너뜀)"
         }
       },
       "additionalProperties": {

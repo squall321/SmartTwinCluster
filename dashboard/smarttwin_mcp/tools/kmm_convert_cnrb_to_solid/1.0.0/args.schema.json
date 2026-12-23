@@ -20,7 +20,7 @@
             "boolean",
             "string"
           ],
-          "description": "True/False · 기본 True — 모든 CNRB"
+          "description": "True/False · 기본 True — 모든 CNRB — 새 원통 파트는 CNRB PID(비었거나 덱 파트와 겹치면 새 번호 ⚠️)"
         },
         "CNRB_IDs": {
           "type": [

@@ -23,7 +23,7 @@
             "boolean",
             "array"
           ],
-          "description": "경로 · 기본 - — 붙일 .k (파트·절점·요소·단면·셋·접촉 ID 는 기준 덱 뒤로 재번호)"
+          "description": "경로 · 기본 - — 붙일 .k (파트·절점·요소·단면·셋·접촉 ID 는 기준 덱 뒤로 재번호). 상대 경로는 작업 폴더 기준 — 하위 폴더(imp/imp.k)도, 그 덱의 인클루드는 그 덱 폴더 기준"
         }
       },
       "additionalProperties": {

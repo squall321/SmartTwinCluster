@@ -1,8 +1,8 @@
 name: kmm_rigidify_small_dt
 version: 1.0.0
-summary: KooMeshModifier RIGIDIFY_SMALL_DT — stable dt 가 작은 요소를 강체 파트로 분리하고 접촉에서 제외
+summary: KooMeshModifier RIGIDIFY_SMALL_DT — stable dt 가 작은 요소를 강체 파트로 분리 (접촉·셋 정의는 그대로)
 description: |
-  stable dt 가 작은 요소를 강체 파트로 분리하고 접촉에서 제외
+  stable dt 가 작은 요소를 강체 파트로 분리 (접촉·셋 정의는 그대로)
 
   # 언제 쓰나
   - 찌그러진 몇 개 요소 때문에 해석 dt 가 무너질 때
@@ -36,6 +36,10 @@ description: |
   *End
   ```
   - 출력: model_rsdt.k. DROP_ATTITUDE 안에서 쓰려면 RigidifySmallDtThreshold 키를 쓴다.
+
+  # 주의
+  - 이 모드는 접촉·셋을 건드리지 않는다 — 새 강체 파트(새 PID·MAT_RIGID, 절점 공유)는 원본 PID·파트 셋으로 정의한 접촉에 들어가지 않으니 필요하면 따로 정의할 것. DROP_ATTITUDE 안의 RigidifySmallDt* 는 RobustContact 를 켜면 강체화 파트를 RobustContact 세그먼트 묶음에서 뺀다. 자동 기준(DtThreshold·MaxAspectRatio)은 사면체 요소만 보고, *ElementIDs 는 요소 종류와 상관없다.
+  - 재질은 파트 재질 값으로 잰다. 원문으로 나가는 읽기 전용 재질(*MAT_MOONEY-RIVLIN_RUBBER)은 RO·PR·작은 변형 영률 E = 4(A+B)(1+PR) 로 잰다 — 카드 2 시험 곡선 맞춤이면 E 를 몰라 ⚠️ 와 함께 그 파트를 건너뛴다.
 
   관련 모드: ERODING_MIN_DT, REMESH_TETRA, DROP_ATTITUDE
 

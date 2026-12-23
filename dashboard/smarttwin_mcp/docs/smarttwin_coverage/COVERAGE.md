@@ -1,7 +1,7 @@
 <!-- 생성됨: tools/_gen/generate_smarttwin_tools.py — SmartTwin 기능 ↔ MCP/REST 도구 대응표 -->
 # SmartTwin 기능 커버리지
 
-정본 pyKooCAE `721fc9a` · 후처리 `/data/SmartTwinPostprocessor/bin`(VERSION `a42043b`) 기준. 기능 141개 → 도구 139개.
+정본 pyKooCAE `4b22eb72` · 후처리 `/data/SmartTwinPostprocessor/bin`(VERSION `ff15d2f`) 기준. 기능 145개 → 도구 143개.
 
 | 제품 | 분류 | 기능 | MCP 도구 (REST: POST /smarttwin-api/v1/tools/<도구>/run) | 요약 |
 |---|---|---|---|---|
@@ -16,7 +16,7 @@
 | KooMeshModifier | 파트·재료 | WARPED_PART | `kmm_warped_part` | 워피지(휨) 측정 데이터를 파트 형상에 반영 |
 | KooMeshModifier | 파트·재료 | WARPED_TO_INITIAL_STRESS_PART | `kmm_warped_to_initial_stress_part` | 워피지를 형상 대신 초기 응력으로 부여 |
 | KooMeshModifier | 파트·재료 | DIMENSIONAL_TOLERANCE | `kmm_dimensional_tolerance` | 파트 치수 공차 DOE — 목록/정규분포/LHS 로 파트 크기 변형 케이스 생성 |
-| KooMeshModifier | 메시 | RIGIDIFY_SMALL_DT | `kmm_rigidify_small_dt` | stable dt 가 작은 요소를 강체 파트로 분리하고 접촉에서 제외 |
+| KooMeshModifier | 메시 | RIGIDIFY_SMALL_DT | `kmm_rigidify_small_dt` | stable dt 가 작은 요소를 강체 파트로 분리 (접촉·셋 정의는 그대로) |
 | KooMeshModifier | 메시 | ERODING_MIN_DT | `kmm_eroding_min_dt` | 요소 삭제(erosion) 최소 dt 설정 — MAT_ADD_EROSION 류 |
 | KooMeshModifier | 메시 | REMESH_TETRA | `kmm_remesh_tetra` | 지정 파트를 품질 좋은 사면체로 재메시 (공유 절점 유지) |
 | KooMeshModifier | 메시 | DEFEATURE_MESH | `kmm_defeature_mesh` | 짧은 모서리(작은 형상) 제거로 메시 단순화 |
@@ -44,7 +44,7 @@
 | KooAutomatedModeller | PCB·PBA | PCB | `kam_pcb` | ODB++ 추출 피처로 다층 PCB 형상(STEP) 생성 |
 | KooAutomatedModeller | PCB·PBA | ArrayPCB | `kam_arraypcb` | 어레이(판넬) PCB 형상 생성 — *PCB 와 같은 키, 워피지 파일 지원 |
 | KooAutomatedModeller | PCB·PBA | PBA | `kam_pba` | ODB++ 압축파일(.zip/.tgz)에서 PCB + 부품 실장 보드(PBA) 전체 형상 생성 |
-| KooAutomatedModeller | 메시 | AIRMESH | `kam_airmesh` | STEP 솔리드 주변 공기 영역을 경계 추종 사면체로 채우고 STL 스킨 추출 |
+| KooAutomatedModeller | 메시 | AIRMESH | `kam_airmesh` | STEP 솔리드 주변 공기 영역을 경계 추종 사면체(또는 헥사 코어 + 피라미드 전이)로 채우고 STL 스킨 추출 |
 | KooRemapper | analysis | ale | `remap_ale` | LS-DYNA 파트를 ALE(임의 라그랑-오일러) 형식으로 변환, 물성 프리셋 및 FSI 커플링 적용 |
 | KooRemapper | deform | applyfold | `remap_applyfold` | linkage-fit 이 적은 군별 변환을 덱에 찍기 — 빠지는 절점이 하나도 없어야 한다. |
 | KooRemapper | deform | assemble | `remap_assemble` | Assemble a full model with sequential part operations (replace, squeeze, restack |
@@ -119,30 +119,34 @@
 | SmartTwinPostprocessor | 후처리 | make_stl | `post_make_stl` | d3plot·모델 .k 에서 미리보기 STL 생성 (리포트 실형상 미리보기용) |
 | KooChainRun | 시나리오 모드 | DROP | `scenario_drop` | 낙하 시나리오 — 자세 DOE(피보나치·육면체·스윕) × 누적 스텝 |
 | KooChainRun | 시나리오 모드 | IMPACT | `scenario_impact` | 충격 시나리오 — 모델 윗면 격자 위치마다 구·다단 실린더 충격추 낙하 |
-| KooChainRun | 시나리오 모드 | VIBRATION | `scenario_vibration` | 진동 시나리오 — 하중 곡선 × 파트 계수 (명시·캡별·회로별 DOE) |
+| KooChainRun | 시나리오 모드 | VIBRATION | `scenario_vibration` | 진동 시나리오 — 하중 곡선 × 파트(또는 절점·세그먼트 셋) 계수 (명시·캡별·회로별·조합·곡선 사전·셋 DOE) |
 | KooChainRun | 시나리오 모드 | THERM | `scenario_therm` | 열 시나리오 — 균일 챔버 온도 열응력 또는 IC 발열 2-pass |
 | KooChainRun | 시나리오 모드 | REMAP | `scenario_remap` | 누적 스텝 사이에 KooRemapper 변환(재질 교체 등)을 끼우는 러너 전용 스텝 |
 | KooChainRun | 워크플로우 (최상위 mode) | part_validation | `scenario_part_validation` | 파트별 0° 낙하 검증 — 파트마다 독립 .k 로 쪼개 해석 가능 여부 사전 점검 |
 | KooChainRun | 워크플로우 (최상위 mode) | drop_weight_impact | `scenario_drop_weight_impact` | (구) 전위치 부분충격 워크플로우 — IMPACT 시나리오와 별도 스키마 |
 | KooChainRun | 범용 | scenario.json | `scenario_submit` | 임의 scenario.json 제출 |
-| KooChainRun | 명령 | prepare | `scenario_submit` | scenario.json → runner_config.json |
-| KooChainRun | 명령 | submit | `scenario_submit` | Slurm 제출 |
+| KooChainRun | 명령 | prepare | `scenario_submit` | scenario.json → runner_config.json (진동 DOE 가 max_doe_count 를 넘으면 종료 2 — --yes 로  |
+| KooChainRun | 명령 | submit | `scenario_submit` | Slurm 제출 (environment.submit_throttle 이 있으면 큐에 남은 내 잡 수 상한·sbatch 간격을 지켜 낸다. --m |
 | KooChainRun | 명령 | status | `job_status` | 진행 상황 |
-| KooChainRun | 명령 | collect | `job_collect` | 결과 수집 |
-| KooChainRun | 명령 | postprocess | `job_postprocess` | 후처리 수동 실행 |
-| KooChainRun | 명령 | diagnose | `job_diagnose` | 실패 원인 진단 |
-| KooChainRun | 명령 | rerun | `job_rerun` | 실패·미완료 재실행 |
-| KooChainRun | 명령 | stop | `job_stop` | 잡 전부 취소 |
-| KooChainRun | 명령 | reprioritize | `job_reprioritize` | 대기 잡 우선순위 재배치 |
-| KooChainRun | 명령 | harvest | `job_harvest` | 취약 조건 JSON 추출 · 충격 조건 결과를 원래 각도로 (--impact-map → per_angle_risk.csv) |
+| KooChainRun | 명령 | collect | `job_collect` | 결과 수집 — 정상 종료 + deep 리포트 Run 의 report/ 를 analysis_results/ 에 링크(sphere 입력, 복사 없음 |
+| KooChainRun | 명령 | postprocess | `job_postprocess` | 후처리 수동 실행 (large-scale 캠페인은 runid_*/Step* 를 누적 꼴로 보는 <project_dir>/.report_root  |
+| KooChainRun | 명령 | diagnose | `job_diagnose` | 실패 원인 진단 (조회만 — scratch DOE 별 index 병합은 메모리로, simulation_index.json 을 쓰지 않는다) |
+| KooChainRun | 명령 | rerun | `job_rerun` | 실패·미완료 재실행 (submit --mode large-scale 캠페인은 끝나지 않은 첫 단계부터 단계 배열 %N 로 — submit 이 못 |
+| KooChainRun | 명령 | stop | `job_stop` | 잡 전부 취소 (large-scale 캠페인은 단계 배열째) |
+| KooChainRun | 명령 | reprioritize | `job_reprioritize` | 대기 잡 우선순위 재배치 (근접 = 실제 낙하 방향 사이 각 — KMM DropAttitude 규약) |
+| KooChainRun | 명령 | harvest | `job_harvest` | 취약 조건 JSON 추출 · 충격 조건 결과를 원래 각도로 (--impact-map → per_angle_risk.csv) · --from-sc |
 | KooChainRun | 명령 | provenance | `job_provenance` | 런 출처 기록 보기(provenance.json — 없으면 지금 파일로 다시 만든다) |
 | KooChainRun | 명령 | manifest | `job_manifest` | 끝난 런 귀환 매니페스트(return_manifest.jsonl) |
-| KooChainRun | 명령 | health | `job_health` | 정상 종료·건강 판정(health.json · health_table.csv) |
+| KooChainRun | 명령 | health | `job_health` | 정상 종료·건강 판정(health.json · health_table.csv — large-scale 캠페인이면 runid_*/Step* 단계  |
 | KooChainRun | 명령 | extract | `job_extract` | 필수 추출만 돌리고 확인(지우지 않음) |
 | KooChainRun | 명령 | d3plot-delete | `job_d3plot_delete` | 관문을 지난 런만 d3plot 삭제 — 끝 코드 0 지움 · 2 보존 · 1 오류 |
 | KooChainRun | 명령 | budget | `job_budget` | 제출 전 디스크 예산 — 끝 코드 0 통과 · 2 축소/삭제 켜기 · 1 거절 |
 | KooChainRun | 명령 | keeper | `job_keeper` | 후처리 지킴이 — 리포트 없는 끝난 런만 deep 배열 잡 하나로 |
 | KooChainRun | 명령 | sites | `job_sites` | IMPACT 자리 표(sites.csv) |
 | KooChainRun | 명령 | gate | `job_gate` | 제출 전 덱 관문 — 거절이면 끝 코드 1 |
+| KooChainRun | 명령 | list-vibration-sources | `scenario_vibration_sources` | 진동 source_type·base_curve kind·relative_mode 목록 (등록표에서) |
+| KooChainRun | 명령 | validate-scenario | `scenario_validate` | scenario.json 검사만 — runner_config 를 쓰지 않는다. 끝 코드 0 통과 · 1 오류 · 2 진동 DOE 상한 넘음 ·  |
+| KooChainRun | 명령 | suggest-circuits | `scenario_suggest_circuits` | 파트 이름(그룹\이름·Group x·CIRCUIT_·CAP_, --token 이면 첫 토막)으로 진동 회로 후보 JSON — 검토용, 고른 회로 |
+| KooChainRun | 명령 | study | `study_create` | 설계 연구(묻고 답하기) — create·tell·run·tick(바꾸는 명령)·ask·status·result(읽기 명령), 입출력 JSON  |
 | KooChainRun | 원클릭 | fullangle_drop_simulation | `fullangle_drop_simulation` | 전각도 낙하 원클릭 — 모델 하나로 피보나치 N 방향 낙하 + 자동 후처리 |
 | KooChainRun | 원클릭 | single_drop_simulation | `single_drop_simulation` | 지정 각도(roll/pitch/yaw) 1방향 낙하 원클릭 |

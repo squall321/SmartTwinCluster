@@ -10,10 +10,12 @@ description: |
   # 시나리오 키 (KooChainRun --help drop_weight_impact)
   | 키 | 형식 | 기본 | 설명 |
   |---|---|---|---|
-  | `simulation_params.impactor` | 객체 | - | type(Sphere\|Cylinder), radius, height, density, youngs_modulus, poisson_ratio |
+  | `simulation_params.impactor` | 객체 | - | type(Sphere\|Cylinder), radius, height, density, youngs_modulus, poisson_ratio, material_id·rigid_body·elform·d3plot_dt(--help IMPACT 의 impact 같은 키 — KMM MaterialIDImpactor·ImpactorRigidBody·ImpactorElform·D3plotDt, 기본 없음). 뒤 셋·keep_deck_* 를 쓰면 run.sh 가 KMM 출력(results/dwi_NNNN/kmm.log)의 [표식]을 보고, 없으면(v143 이하 KMM) 그 케이스를 FAIL (KMM version skew)로 둔다 |
   | `simulation_params.locations` | 객체 | - | mode(grid\|list\|lhs\|part_center), x_count/y_count 또는 spacing, margin |
   | `simulation_params.generation_mode` | 문자 | DampingSpring | DampingSpring \| OutsideRigidPart \| OutsideRigidElement |
   | `simulation_params.boundary_distance / offset_distance` | 실수 | 0 / - | 강체화 반경 / 초기 간격 |
+  | `simulation_params.keep_deck_database / keep_deck_endtime` | bool | false / false | 덱 *DATABASE_*·ENDTIM 을 그대로(KMM KeepDeckDatabase·KeepDeckEndTime — --help DROP 의 같은 키) |
+  | `environment.sif_path / solver_command` | 문자 | - / ls-dyna | LS-DYNA 컨테이너 SIF / 솔버 명령. sif_path 를 주면 run.sh 의 apptainer exec 에 environment.lsdyna_apptainer_env(라이선스 env)·shm_btl(self,vader)·lsdyna_apptainer_bind 를 준 것만 넣는다(--help environment 의 같은 키 — bind 기본값은 넣지 않는다). sif_path 없이 그 키들을 주면 ⚠️ 뒤 넣지 않는다 |
 
   # 사례 — 구 충격추 3×3 위치
   ```json

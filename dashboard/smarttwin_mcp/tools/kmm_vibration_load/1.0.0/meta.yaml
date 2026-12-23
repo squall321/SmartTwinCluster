@@ -12,10 +12,11 @@ description: |
   **VibrationLoad,<ID>
   Direction,X|Y|Z
   LoadType,Force|Acceleration
-  RelativeMode,Explicit|Volume|...
+  RelativeMode,Explicit|VolumeProportional
   LoadCurve  (다음 줄부터 `시간, 값` … EndLoadCurve)
   PartFactors (다음 줄부터 `PID, 계수` … EndPartFactors)
   PartList (PID 나열 … EndPartList)
+  LoadTarget,Part|NodeSet|SegmentSet  + SetFactors (`셋 번호, 계수` … EndSetFactors)
   **EndVibrationLoad
   ```
 
@@ -24,11 +25,13 @@ description: |
   |---|---|---|---|
   | `Direction` | X\|Y\|Z | Z | 하중 방향 |
   | `LoadType` | Force\|Acceleration | Force | 하중 종류 |
-  | `RelativeMode` | Explicit\|Volume 등 | Explicit | Explicit = PartFactors 계수 그대로, Volume = 부피 비례 (ReferencePart 기준) |
-  | `ReferencePart` | 정수 | - | 상대 모드 기준 파트 |
+  | `RelativeMode` | Explicit\|VolumeProportional | Explicit | Explicit = PartFactors 계수 그대로, VolumeProportional = 부피 비(파트 부피 ÷ ReferencePart 부피) — PartList 필요, PartFactors 는 쓰지 않는다. 그 밖의 글(Volume 등)은 멈춘다 |
+  | `ReferencePart` | 정수 | PartList 첫 파트 | VolumeProportional 기준 파트 — PartList 안에 있어야 한다(없으면 첫 파트 + Warning) |
   | `LoadCurve … EndLoadCurve` | 시간, 값 줄들 | [] | 하중 곡선 |
   | `PartFactors … EndPartFactors` | PID, 계수 줄들 | {} | 파트별 배율 (Explicit) |
-  | `PartList … EndPartList` | PID 나열 | [] | 대상 파트 (상대 모드) |
+  | `PartList … EndPartList` | PID 나열 | [] | 대상 파트 (VolumeProportional) |
+  | `LoadTarget` | Part\|NodeSet\|SegmentSet | Part | Part = 파트 몸체 하중(위). NodeSet = *LOAD_NODE_SET(절점마다 계수 ÷ 절점 수, DOF = Direction), SegmentSet = *LOAD_SEGMENT_SET_ID(압력 계수 ÷ 넓이, 면 법선 방향 — Direction 안 씀). 곡선 = 대상 셋 하나의 합력, LoadType Force·RelativeMode Explicit 만 |
+  | `SetFactors … EndSetFactors` | 셋 번호, 계수 줄들 | {} | NodeSet·SegmentSet 대상 — 덱의 *SET_NODE·*SET_SEGMENT 번호 |
 
   # 사례 — Z 방향 힘, 파트별 계수
   ```text
@@ -54,11 +57,64 @@ description: |
   ```
   - 결과: MinimumModel_vib.k (DEFINE_CURVE + LOAD_BODY_GENERALIZED_SET_PART) + MinimumModel_vib.json.
 
+  # 사례 — X 방향 가속도, 부피 비례 (기준 파트 1)
+  ```text
+  *Inputfile
+  MinimumModel.k
+  *Mode
+  VIBRATION_LOAD,1
+  **VibrationLoad,1
+  Direction,X
+  LoadType,Acceleration
+  RelativeMode,VolumeProportional
+  LoadCurve
+  0.0, 0.0
+  0.001, 9810.0
+  0.002, 0.0
+  EndLoadCurve
+  PartList
+  1
+  2
+  EndPartList
+  ReferencePart,1
+  **EndVibrationLoad
+  *End
+  ```
+  - 파트 2 계수 = 파트 2 부피 ÷ 파트 1 부피 (Force 면 그 값 ÷ 파트 질량). KooChainRun 진동 시나리오의 relative_mode VolumeProportional 이 이 블록을 만든다.
+
+  # 사례 — 절점 셋 201 에 Z 방향 힘 (본드와이어 등 국소 하중)
+  ```text
+  *Inputfile
+  model.k
+  *Mode
+  VIBRATION_LOAD,1
+  **VibrationLoad,1
+  Direction,Z
+  LoadType,Force
+  RelativeMode,Explicit
+  LoadTarget,NodeSet
+  LoadCurve
+  0.0, 0.0
+  0.001, 10.0
+  0.002, 0.0
+  EndLoadCurve
+  SetFactors
+  201, 1.0
+  EndSetFactors
+  **EndVibrationLoad
+  *End
+  ```
+  - 결과: *LOAD_NODE_SET (NSID 201, DOF 3, SF = 1.0 ÷ 셋 절점 수) — 곡선은 셋 전체의 합력. 덱에 *SET_NODE 201 이 있어야 한다. SegmentSet 이면 *LOAD_SEGMENT_SET_ID 압력(SF = 계수 ÷ 넓이).
+
   # 주의
   - 이 모드 블록은 빈 줄·`$` 줄을 건너뛴다.
   - 모르는 키는 Warning 을 찍고 무시한다.
+  - 파트 부피 = 솔리드 꼭짓점 부피 + 셸 넓이(꼭짓점 — TRI6 은 셋, QUAD8 은 넷) × 두께(*ELEMENT_SHELL_THICKNESS 요소 두께가 있으면 그 절점 평균, 없으면 단면 T1~T4 양수 평균, *PART_COMPOSITE 는 층 두께 합). 질량 = 밀도 × 부피 + 그 파트 PID 의 *ELEMENT_MASS(_NODE_SET). 밀도는 재질 값, 0 이거나 해석하지 않는 재질이면 읽기 전용 재질(무니-리블린)·원문 *MAT 카드 1 RO. *PART_INERTIA 파트는 카드 TM. 질량에는 셸 MAREA × 넓이·빔 (밀도 × 단면적 + NSM) × 길이·*ELEMENT_MASS_PART(_SET) 몫(넓이·부피 또는 MWD 1 이면 요소 질량 비례, FINMASS 면 FINMASS − 요소 질량)도 더한다 — RIGID_DROP_ENDTIME 질량특성과 같은 규칙. 부피(VolumeProportional 의 부피 비)에는 빔을 넣지 않는다. *PART_COMPOSITE 의 MAREA 는 Fortran 꼴(1.0-9·1.0D-9)도 읽고, 수가 아니면 PID·칸 글과 함께 종료 코드 1(예전엔 traceback).
+  - THERM 뒤 단계(입력이 열 단계 _dti.k)면 넘겨받은 열하중 — KMM 램프 곡선을 쓰는 *LOAD_THERMAL_VARIABLE·그 곡선·ICPower 의 *LOAD_THERMAL_D3PLOT — 을 지우고 잔류응력만 넘긴다(낙하 ThermalCarry stress_only 와 같다). 사용자 원문 열하중(다른 곡선)은 그대로 두고 ⚠️. 산출 메타 <Set>.json 의 scenario_mode 는 VibrationLoad.
+  - 진동 곡선 번호는 덱 곡선과 KMM 이 읽지 않는 원문 곡선류(*DEFINE_CURVE_FUNCTION·*DEFINE_TABLE·*DEFINE_FUNCTION 등) 번호 다음이다 — LS-DYNA 는 곡선·표·함수가 번호를 함께 쓴다(예전엔 덱 곡선만 봐 같은 번호가 둘 생길 수 있었다).
+  - RunDirectoryMode(누적 체인 — KooChainRun)는 dynain 을 받으려고 *INTERFACE_SPRINGBACK_LSDYNA 한 장(모든 파트 묶음 — 이월 덱에 이미 있으면 더하지 않는다)을 넣고 Run 폴더에 DynamicRelaxation/dynaintoinitial.txt(누적 이월 입구)를 쓴다 — *IncludeStress,True·*RemoveDynamicRelaxation,True 와 이 단계가 만든 진동 하중·곡선(*RemoveLoadbyCurveID·*RemoveCurvebyID)·파트별 하중 셋(*RemovePartSetbyID). 다음 단계(진동·낙하·열)는 이 단계 끝 변형·응력만 받고 진동 하중은 받지 않는다. 예전엔 둘 다 없어 러너가 dynain 을 기다리다 멈췄고(timeout_dynain_seconds) 다음 단계는 원본 모델로 시작했다. RunDirectoryMode 가 아닌 _vib.k 는 예전 그대로.
 
-  관련 모드: THERMAL_LOAD
+  관련 모드: THERMAL_LOAD, DYNAIN_TO_INITIAL
 
   # MCP 로 부르는 법
   - model_path 를 주면 옵션 파일 `*Inputfile` / `*Mode VIBRATION_LOAD,1` / `**VibrationLoad,1` … `**EndVibrationLoad` 을 만들어 준다.

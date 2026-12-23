@@ -1,8 +1,8 @@
 name: scenario_vibration
 version: 1.0.0
-summary: KooChainRun VIBRATION — 진동 시나리오 — 하중 곡선 × 파트 계수 (명시·캡별·회로별 DOE)
+summary: KooChainRun VIBRATION — 진동 시나리오 — 하중 곡선 × 파트(또는 절점·세그먼트 셋) 계수 (명시·캡별·회로별·조합·곡선 사전·셋 DOE)
 description: |
-  진동 시나리오 — 하중 곡선 × 파트 계수 (명시·캡별·회로별 DOE)
+  진동 시나리오 — 하중 곡선 × 파트(또는 절점·세그먼트 셋) 계수 (명시·캡별·회로별·조합·곡선 사전·셋 DOE)
 
   # 언제 쓰나
   - 부품별 가진 하중 케이스를 만들 때
@@ -10,12 +10,18 @@ description: |
   # 시나리오 키 (KooChainRun --help VIBRATION)
   | 키 | 형식 | 기본 | 설명 |
   |---|---|---|---|
-  | `vibration_source.source_type` (필수) | 문자 | - | explicit_factors(1 DOE) \| per_cap(캡마다) \| circuit_group(회로마다) |
-  | `vibration_source.direction / load_type / relative_mode` | 문자 | - / Force / Explicit | X\|Y\|Z / Force\|Acceleration |
-  | `vibration_source.base_curve` | 객체 | - | {"kind": "inline", "points": [[t, v], ...]} (2점 이상) |
+  | `vibration_source.source_type` (필수) | 문자 | - | explicit_factors(1 DOE) \| per_cap(캡마다) \| circuit_group(회로마다) \| cap_combination(C(n,k) 조합마다) \| curve_library(곡선 파일마다) \| node_set·segment_set(셋 사례마다) |
+  | `vibration_source.direction / load_type` | 문자 | - / Force | X\|Y\|Z / Force\|Acceleration |
+  | `vibration_source.relative_mode` | 문자 | Explicit | Explicit(계수 그대로) \| VolumeProportional(별칭 volume_proportional — KMM 이 부피 비로 계수를 정한다. 계수·amplitude 는 1.0 만, DOE 파트가 PartList). MassProportional 등 그 밖은 prepare 에서 멈춘다 |
+  | `vibration_source.reference_part / circuits.<이름>.reference_part` | 정수 | - | VolumeProportional 기준 파트(그 DOE 파트 안) — 없으면 KMM 이 첫 파트. Explicit 이면 ⚠️ 뒤 쓰지 않음 |
+  | `vibration_source.base_curve` | 객체 | - | {"kind": "inline", "points": [[t, v], ...]} (2점 이상) \| {"kind": "csv"(또는 csv_file), "path": "x.csv", "t_col": 0, "v_col": 1, "skiprows": 0} \| {"kind": "library_lookup", "library_path": "dir", "history_id": "vib_001"} — 경로는 scenario.json 폴더 기준, prepare 가 읽어 runner_config 에 점으로 |
   | `vibration_source.explicit_factors` | [[pid, 계수], ...] | - | explicit_factors 입력 |
   | `vibration_source.per_cap` | {cap_pids, amplitude} | - | per_cap 입력 |
   | `vibration_source.circuit_group.circuits` | {이름: {parts, amplitude}} | - | circuit_group 입력 |
+  | `vibration_source.cap_combination` | {cap_pool, select_k, amplitude} | - | cap_combination 입력 — 조합 수 C(n,k) 를 먼저 세어 미리보기·가드(넘으면 조합을 만들지 않는다), 이름 VIB_COMB_<pid>-<pid>-… |
+  | `vibration_source.curve_library` | {library_path, histories, parts\|part_factors} | - | curve_library 입력 — 곡선 파일(<library_path>/<history>.csv, histories 없으면 *.csv 전부)마다 DOE, DOE 마다 그 곡선(base_curve 안 씀) |
+  | `vibration_source.node_set / segment_set` | {cases: {이름: {sets, amplitude}}} | - | 덱의 *SET_NODE·*SET_SEGMENT 번호, 사례마다 DOE → KMM LoadTarget NodeSet(*LOAD_NODE_SET, 절점마다 계수 ÷ 절점 수)·SegmentSet(*LOAD_SEGMENT_SET_ID 압력, 계수 ÷ 넓이, 면 법선 방향). 곡선 = 대상 셋 하나의 합력, load_type Force·relative_mode Explicit 만(셋 단위 규약은 사용자 결정 B13 전) |
+  | `environment.max_doe_count` | 정수 ≥ 1 | 500 | 진동 DOE 상한 — 넘으면 prepare 가 runner_config 를 쓰지 않고 종료 코드 2. 없으면 기본 500 + ⚠️ 한 줄 (DROP·IMPACT·THERM 은 가드 밖). 넘는데도 낼 것이면 prepare --yes (터미널이면 한 번 묻는다) |
 
   # 사례 — Z 방향 힘 펄스, 파트 1·2 계수 1.0·0.5
   ```json
@@ -89,8 +95,90 @@ description: |
   }
   ```
 
+  # 사례 — 회로 둘, X 방향 가속도 부피 비례 (회로 BOTH 기준 파트 1)
+  ```json
+  {
+    "project_name": "Vib_Volume",
+    "base_dir": "/data/<사용자>/Vib_Volume",
+    "environment": {
+      "koomeshmodifier_path": "/data/SmartTwinPreprocessor/bin/KooMeshModifier",
+      "koochainrun_path": "/data/SmartTwinPreprocessor/bin/KooChainRun",
+      "lsdyna_path": "/opt/ls-dyna/lsdyna_R16.1.1",
+      "apptainer_sif": "/opt/apptainers/SmartTwinPreprocessor.sif",
+      "apptainer_bind": "/data:/data",
+      "lsdyna_apptainer_sif": "/opt/apptainers/LSDynaBasic_aocc420_ompi4.0.5_mpp_s.sif",
+      "lsdyna_apptainer_bind": "/data:/data",
+      "lsdyna_apptainer_env": {
+        "LSTC_LICENSE_SERVER": "192.168.122.1",
+        "FI_PROVIDER": "tcp"
+      },
+      "apptainer_tmpdir": "/data/tmp",
+      "ncpu": 8,
+      "memory": "16G",
+      "partition": "normal",
+      "timeout_per_step_seconds": 7200
+    },
+    "simulation_params": {},
+    "scenarios": [
+      {
+        "scenario_name": "VibCircuits",
+        "template": "model.k",
+        "vibration_source": {
+          "source_type": "circuit_group",
+          "direction": "X",
+          "load_type": "Acceleration",
+          "relative_mode": "VolumeProportional",
+          "base_curve": {
+            "kind": "inline",
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                0.001,
+                9810
+              ],
+              [
+                0.002,
+                0
+              ]
+            ]
+          },
+          "circuit_group": {
+            "circuits": {
+              "LOWER": {
+                "parts": [
+                  1
+                ]
+              },
+              "BOTH": {
+                "parts": [
+                  1,
+                  2
+                ],
+                "reference_part": 1
+              }
+            }
+          }
+        },
+        "cumulative": {
+          "num_steps": 1,
+          "mode_sequence": [
+            "VIBRATION"
+          ]
+        }
+      }
+    ]
+  }
+  ```
+  - DOE 마다 회로 파트가 KMM PartList 로 간다 — 계수는 KMM 이 부피 비로 정한다.
+
   # 주의
   - 진동 모드에는 dtmin 이 배선돼 있지 않다.
+  - mode_sequence 에 VIBRATION 이 하나라도 있으면 진동 처리가 시퀀스 전체를 맡는다 — DOE 는 진동 케이스뿐이고 DROP 스텝 자세는 0/0/0, IMPACT 위치는 러너 기본 (0,0), angle_source·tolerance·angle_mixing·part_doe·position_source·thermal_conditions 는 쓰지 않는다. 섞는 정책은 정해지기 전이라 동작은 그대로 두고 prepare·validate-scenario 가 한 줄로 알린다(쓰지 않는 키가 있으면 🔴, 없으면 ⚠️, REMAP 만 섞이면 알리지 않음).
+  - vibration_source 의 모르는 키(설계 문서의 resolver·distribution 등)는 파서가 읽지 않는다 — prepare·validate-scenario 가 ⚠️ 로 알린다('_' 로 시작하는 키는 주석). 쓸 수 있는 소스·kind 는 KooChainRun list-vibration-sources.
+  - 진동 DOE 가 1000 을 넘으면 runner_config 는 DOE 표(doe_vibrations) 대신 vibration_common + doe_index_file(runner_config 옆 doe_index.jsonl — 계산 노드가 보는 NFS 자리)을 쓴다. 러너는 제 DOE 줄만 읽는다.
 
   # MCP 로 부르는 법
   - 위 첫 사례가 기본 시나리오다. 바꿀 부분만 `scenario` 로 준다(딥머지, 목록은 통째 교체 — scenarios 를 주면 사례의 scenarios 가 통째로 바뀌므로 사례 형식을 그대로 따를 것).
