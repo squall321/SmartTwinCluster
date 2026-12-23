@@ -98,28 +98,28 @@ def _check_block_card(text: str) -> None:
             # 탭을 펴면 탭 폭 가정(8? 4?)에 따라 뒤 칸이 밀린다 → RO 가 사라지는 식으로 조용히 틀린다.
             raise CardSerializationError(
                 f"material_card line {i} contains a TAB — "
-                "LS-DYNA 고정폭 카드는 공백으로 칸을 맞춰 주세요"
+                "LS-DYNA 고정폭 카드는 공백으로 칸을 맞추십시오"
             )
         bad = next((ch for ch in line if ch in _CARD_BREAKS), None)
         if bad is not None:
             # 블록으로는 나가지만 읽을 때 한 줄이 두 줄로 쪼개진다(카드 줄 수가 달라진다).
             raise CardSerializationError(
                 f"material_card line {i} contains U+{ord(bad):04X}, which YAML reads as a line "
-                "break — 줄바꿈은 \\n 만 쓰세요"
+                "break — 줄바꿈은 \\n 만 쓰십시오"
             )
     if text.startswith(" "):
         # 첫 줄이 공백으로 시작하면 YAML 은 `|2` 명시 들여쓰기 헤더를 붙이는데, 받는 쪽은 블록
         # 들여쓰기를 '첫 내용 줄' 기준으로 잡아 그 선행 공백을 먹는다 → MID 칸이 밀린다.
         raise CardSerializationError(
             "material_card 의 첫 줄이 공백으로 시작합니다 — "
-            "카드는 *KEYWORD 줄로 시작해야 합니다(선행 공백을 떼 주세요)"
+            "카드는 *KEYWORD 줄로 시작해야 합니다(선행 공백을 떼십시오)"
         )
     if not yaml.emitter.Emitter(io.StringIO()).analyze_scalar(text).allow_block:
         # 위에서 걸러낸 것 말고도 emitter 가 블록을 포기하는 입력이 있으면(특수 문자 등) 따옴표
         # 스칼라로 조용히 떨어진다. 그게 바로 원래 결함이므로 여기서 멈춘다.
         raise CardSerializationError(
             "material_card 를 YAML 리터럴 블록으로 내보낼 수 없습니다 — "
-            "카드에 제어·특수 문자가 있는지 확인해 주세요"
+            "카드에 제어·특수 문자가 있는지 확인하십시오"
         )
 
 
@@ -139,8 +139,11 @@ _KDumper.add_representer(str, _represent_str)
 
 
 def _dump_yaml(obj) -> str:
+    # width 무한 — PyYAML 은 80칸이 넘는 흐름 목록 · 공백 든 값 · 따옴표 값을 다음 줄로 접는다. 읽는 쪽이 이어 읽어도(12-03
+    # 「쓰는 쪽은 안 접고 읽는 쪽은 이어 읽는다」) 쓰는 쪽은 한 값을 한 줄로 낸다.
     return yaml.dump(
-        obj, Dumper=_KDumper, default_flow_style=False, allow_unicode=True, sort_keys=False
+        obj, Dumper=_KDumper, default_flow_style=False, allow_unicode=True, sort_keys=False,
+        width=float("inf"),
     )
 
 
@@ -149,6 +152,36 @@ class BuiltCommand:
     argv: list[str]  # WITHOUT the binary path (runner prepends it)
     written_files: dict[str, str] = field(default_factory=dict)  # filename -> yaml text (audit)
     error: str | None = None
+
+
+def _drop_none(value: Any) -> Any:
+    """값이 None 인 dict 칸을 뺀다 — 중첩 dict · 목록 안의 dict 도(사용자 결정 2026-12-13 「플랫폼(argbuild)이 값이 None 인 인자를 YAML 에
+    쓰지 않는다(주지 않은 것과 같게)」). 예전엔 `center: null` 처럼 써서 바이너리의 엄격 읽기가 rc 1 로 막았다(손으로 쓴 `key:` 는 그대로 rc 1).
+    목록의 None 항목은 빼지 않는다 — 빼면 뒤 항목의 자리가 밀려 다른 값이 된다. 그대로 쓴 `null` 은 받는 칸의 리더가 정한다 — 수 목록 칸
+    (direction · center · curve 항목 · points 항목 — Q5)은 rc 1, 글자 목록은 글자 「null」 로 읽고, 그 밖의 리더는 제 규칙(extract-parts 의
+    parts 는 말없이 뺀다 — 12-14 잼 · 다른 op 리더의 수 칸은 다음 물결 U4)."""
+    if isinstance(value, dict):
+        return {k: _drop_none(v) for k, v in value.items() if v is not None}
+    if isinstance(value, list):
+        return [_drop_none(v) for v in value]
+    return value
+
+
+_EXACT_INT = 2 ** 53   # 이보다 작은 크기의 실수만 정수로 정확히 나타난다(배정도 가수 53 비트)
+
+
+def _whole_floats_as_int(value: Any) -> Any:
+    """소수부가 0 인 실수를 정수로 바꾼다 — 중첩 dict · 목록 안 값까지(사용자 결정 2026-12-14 「플랫폼(argbuild)이 소수부가 0 인 실수를 정수로
+    써서 넘긴다(None 빼기와 같은 자리 · 실수 칸은 `2` 를 받으므로 뜻이 같다) — 바이너리 규칙과 사람이 쓴 YAML 의 `1.5` rc 1 은 그대로」).
+    잡 인자(JSONB)나 MCP 손님이 정수 칸에 2.0 을 실어 오면 예전엔 `2.0` 으로 써서 바이너리의 정수 칸 엄격 읽기가 rc 1 로 막았다.
+    bool · 소수부가 있는 실수 · 정수로 정확히 나타나지 않는 큰 값(|x| ≥ 2^53) · NaN · inf 는 그대로 둔다."""
+    if isinstance(value, float):
+        return int(value) if value.is_integer() and abs(value) < _EXACT_INT else value   # NaN · inf 는 is_integer() 가 거짓
+    if isinstance(value, dict):
+        return {k: _whole_floats_as_int(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_whole_floats_as_int(v) for v in value]
+    return value
 
 
 def _set_dotted(d: dict, dotted: str, value: Any) -> None:
@@ -169,6 +202,11 @@ def build_command(op: str, args: dict, work_dir: Path,
     # provided by the caller, inject it (so callers can use a bundled DB).
     if op == "matdb" and not args.get("database") and material_db_default:
         args = {**args, "database": str(material_db_default)}
+
+    # 값이 None 인 인자는 주지 않은 것과 같다(사용자 결정 2026-12-13) — 검증 앞에서 빼므로 필수 인자면 「빠졌다」 로 거절되고, 선택 인자면
+    # 플래그 · 위치 인자 · YAML 칸 어디에도 쓰이지 않는다. 그 안의 dict 칸도 같다(_drop_none — 목록 항목의 None 은 그대로).
+    # 같은 자리에서 소수부가 0 인 실수(2.0)를 정수로 바꾼다(_whole_floats_as_int — 사용자 결정 2026-12-14 U1).
+    args = _whole_floats_as_int(_drop_none(args))
 
     # Validate against the op's JSON Schema first.
     errs = catalog.validate_args(op, args)

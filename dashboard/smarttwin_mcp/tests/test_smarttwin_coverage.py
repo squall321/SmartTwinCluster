@@ -91,10 +91,20 @@ def test_specs_tools_all_exist_in_catalog():
 
 @pytest.mark.skipif(not KOOREMAPPER_CORE.is_dir(), reason="KooRemapper 리포 없음")
 def test_vendored_kooremapper_core_matches_source():
-    for name in ("__init__.py", "catalog.py", "argbuild.py", "catalog_data.json"):
-        a = hashlib.sha256((SHARED / "kooremapper_core" / name).read_bytes()).hexdigest()
-        b = hashlib.sha256((KOOREMAPPER_CORE / name).read_bytes()).hexdigest()
-        assert a == b, f"{name} 가 원본과 다르다 — VENDORED.md 대로 다시 복사하고 생성기를 돌릴 것"
+    # 파일마다 VENDORED.md 표에 적은 원본 커밋과 바이트 비교 — 작성기는 최신, op 목록은 노드 SIF 판에 고정(12-23)
+    import re
+    import subprocess
+    repo = KOOREMAPPER_CORE.parents[2]
+    if not (repo / ".git").exists():
+        pytest.skip("KooRemapper 리포 없음(운영 머신)")
+    table = dict(re.findall(r"^\s*\|\s*([\w.]+\.(?:py|json))\s*\|\s*([0-9a-f]{7,40})\s*\|", 
+                            (SHARED / "kooremapper_core" / "VENDORED.md").read_text(encoding="utf-8"), re.M))
+    assert set(table) == {"__init__.py", "catalog.py", "argbuild.py", "catalog_data.json"}, table
+    for name, commit in table.items():
+        src = subprocess.run(["git", "-C", str(repo), "show", f"{commit}:platform/core/kooremapper_core/{name}"],
+                             capture_output=True, check=True).stdout
+        assert (SHARED / "kooremapper_core" / name).read_bytes() == src, \
+            f"{name} 가 VENDORED.md 의 원본 커밋 {commit} 과 다르다 — 표대로 다시 가져올 것"
 
 
 # ── 패밀리별 렌더링 (dry_run, PAT 없음) ─────────────────────────────────────────────────

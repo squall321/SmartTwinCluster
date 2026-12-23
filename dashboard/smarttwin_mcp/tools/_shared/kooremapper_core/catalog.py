@@ -20,7 +20,8 @@ Entry contract (see catalog_data.json):
       order        (positional: argv order),
       flag         (flag role: e.g. "--thickness"/"--single"),
       yaml_path    (yaml_field role: dotted path),
-      enum, default
+      enum, default,
+      pattern      (string: 값이 맞아야 할 정규식)
   example        : {args:{...}, note}
   example_folder, notes
 """
@@ -126,6 +127,8 @@ def args_json_schema(name: str) -> dict | None:
             schema["default"] = _coerce_scalar(p["default"], p["type"])
         if p["type"] == "file":
             schema["x-kind"] = "session_file"  # hint: pick from session files
+        if p.get("pattern"):
+            schema["pattern"] = p["pattern"]
         if p.get("group"):
             # 화면이 칸을 묶을 수 있게 넘긴다. 작업 하나가 수십 칸이 되면 한 줄로 늘어놓은
             # 폼은 아무도 못 쓴다 — 그렇다고 옵션을 빼면 있는 것을 못 쓰게 된다.
