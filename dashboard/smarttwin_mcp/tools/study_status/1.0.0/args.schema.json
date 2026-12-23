@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "study_dir": {
+      "type": "string",
+      "pattern": "^/.+",
+      "description": "연구 폴더 절대경로(호출자 작업 영역 /data/single/<사용자>/ 안, 계산·로그인 노드가 같이 읽는 NFS)"
+    },
+    "view": {
+      "type": "string",
+      "enum": [
+        "summary",
+        "full"
+      ],
+      "default": "summary",
+      "description": "summary(기본) · full"
+    }
+  },
+  "required": [
+    "study_dir"
+  ]
+}

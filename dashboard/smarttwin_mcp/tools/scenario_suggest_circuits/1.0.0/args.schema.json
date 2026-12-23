@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "model": {
+      "type": "string",
+      "pattern": "^/.+\\.k$",
+      "description": "모델 .k 절대경로(호출자 입력 영역 안)"
+    },
+    "token": {
+      "type": "boolean",
+      "default": false,
+      "description": "규칙에 안 맞는 파트를 이름 첫 토막으로도 묶는다(두 파트 이상인 토막만)"
+    }
+  },
+  "required": [
+    "model"
+  ]
+}

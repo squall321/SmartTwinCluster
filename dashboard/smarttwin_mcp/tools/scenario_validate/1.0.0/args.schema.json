@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "scenario": {
+      "type": "object",
+      "description": "검사할 시나리오 객체(scenario_path 대신)"
+    },
+    "scenario_path": {
+      "type": "string",
+      "pattern": "^/.+\\.json$",
+      "description": "검사할 scenario.json 절대경로(호출자 입력 영역 안)"
+    },
+    "yes": {
+      "type": "boolean",
+      "default": false,
+      "description": "진동 DOE 가 environment.max_doe_count 를 넘어도 통과로 본다"
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "cumulative",
+        "large-scale"
+      ],
+      "default": "cumulative",
+      "description": "낼 submit 모드"
+    }
+  },
+  "oneOf": [
+    {
+      "required": [
+        "scenario"
+      ]
+    },
+    {
+      "required": [
+        "scenario_path"
+      ]
+    }
+  ]
+}

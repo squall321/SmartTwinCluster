@@ -1,0 +1,20 @@
+name: study_result
+version: 1.0.0
+summary: 설계 연구의 평가 목록을 한 쪽(20줄)씩 — seq 또는 best 순, done·failed 거르기, next_cursor 로 이어 받는다.
+description: |
+  KooChainRun study result 를 부른다. 줄마다 후보 id·값·KPI·상태와 deck_sha256.
+  KooChainRun 이 낸 JSON 한 줄을 result 에 그대로 싣는다(고치지 않음). 오류는 result 의 {error, why, next}.
+  next_tool 은 next 를 이 MCP 도구 이름으로 바꾼 것이다(run → study_tick).
+  연구 폴더는 호출자 작업 영역 안이어야 한다(PAT 필요). 헤드 KooChainRun 에 study 가 없으면 koochainrun_outdated.
+  # 형제 도구
+  study_create(만들기) → study_tick(박자마다 후보를 짓고 해석을 냄) → study_status(요약) · study_result(평가 목록).
+  바깥 평가(LLM·사람)는 study_ask(후보 받기) → study_tell(평가 알리기). tick 으로 도는 연구에 ask·tell 을 섞지 않는다.
+tags: [koochainrun, study, design, optimization, mode-own]
+transport: {kind: local, shell: /bin/bash, timeout_sec: 300}
+expose: direct
+read_only: true
+examples:
+  - title: 좋은 순 첫 쪽
+    args: {"study_dir": "/data/single/USER/study1", "sort": "best"}
+  - title: 실패만
+    args: {"study_dir": "/data/single/USER/study1", "status": "failed"}

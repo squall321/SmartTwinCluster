@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "study_dir": {
+      "type": "string",
+      "pattern": "^/.+",
+      "description": "연구 폴더 절대경로(호출자 작업 영역 /data/single/<사용자>/ 안, 계산·로그인 노드가 같이 읽는 NFS)"
+    },
+    "spec": {
+      "type": "object",
+      "description": "연구 정의 {study: {variables, objectives[{kpi, goal}], constraints, budget{evals}}, seed, n_init, settings, evaluator} — study.md §2-1",
+      "properties": {
+        "study": {
+          "type": "object",
+          "description": "변수(variables)·목적(objectives)·제약(constraints)·예산"
+        },
+        "settings": {
+          "type": "object",
+          "description": "seed·n_init·bo|cmaes·max_inflight 등"
+        },
+        "evaluator": {
+          "type": "object",
+          "description": "평가기 — kind 와 kind 별 칸(study.md §2-4·§2-6)"
+        }
+      },
+      "required": [
+        "study"
+      ]
+    },
+    "lstc_license_ip": {
+      "type": "string",
+      "pattern": "^([0-9]{1,3}\\.){3}[0-9]{1,3}$",
+      "description": "계산 노드에서 보이는 LS-DYNA 라이선스 서버 IPv4 — 평가기에 시나리오가 있으면 필요(생략하면 서버 env STMC_LSTC_LICENSE_IP)"
+    },
+    "ncpu": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 128,
+      "default": 2,
+      "description": "후보 해석 하나의 CPU 수(1~128)"
+    },
+    "memory": {
+      "type": "string",
+      "pattern": "^[0-9]{1,6}[GM]$",
+      "default": "4G",
+      "description": "후보 해석 하나의 메모리(예 32G)"
+    },
+    "time_limit": {
+      "type": "string",
+      "pattern": "^[0-9]{1,3}:[0-5][0-9]:[0-5][0-9]$",
+      "default": "12:00:00",
+      "description": "후보 해석 하나의 시간 상한 HH:MM:SS"
+    },
+    "precision": {
+      "type": "string",
+      "enum": [
+        "single",
+        "double"
+      ],
+      "default": "single",
+      "description": "LS-DYNA 정밀도"
+    },
+    "partition": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,32}$",
+      "description": "파티션(생략하면 클러스터 기본)"
+    }
+  },
+  "required": [
+    "study_dir",
+    "spec"
+  ]
+}

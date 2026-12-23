@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "study_dir": {
+      "type": "string",
+      "pattern": "^/.+",
+      "description": "연구 폴더 절대경로(호출자 작업 영역 /data/single/<사용자>/ 안, 계산·로그인 노드가 같이 읽는 NFS)"
+    },
+    "n": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000,
+      "description": "이번에 새로 낼 후보 수 위끝(없으면 settings.max_inflight 까지)"
+    }
+  },
+  "required": [
+    "study_dir"
+  ]
+}

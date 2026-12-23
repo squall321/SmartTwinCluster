@@ -1,0 +1,23 @@
+name: study_tick
+version: 1.0.0
+summary: 설계 연구 박자 한 번 — 끝난 평가를 거두고 다음 후보의 덱을 지어 해석 잡을 낸다. 답의 wait_s 뒤에 다시 부른다.
+description: |
+  KooChainRun study tick 을 부른다(Pre v145~). 부를 때마다 study.json 의 평가기가 study_create 때 MCP 가 적은 그대로인지
+  다시 보고, 밖에서 고쳤으면 부르지 않는다. 겹쳐 부르면 하나만 돌고 다른 쪽은 busy(정상 답).
+  한 번에 덱 짓기·prepare·submit 까지 해 오래 걸릴 수 있다(최대 30분). 끊겨도 다음 tick 이 멈춘 후보부터 잇는다.
+  잡은 서버 계정으로 나간다(감사 기록에 호출자). LLM 보다 박자(cron·자동 파이프라인)가 부르는 도구다.
+  KooChainRun 이 낸 JSON 한 줄을 result 에 그대로 싣는다(고치지 않음). 오류는 result 의 {error, why, next}.
+  next_tool 은 next 를 이 MCP 도구 이름으로 바꾼 것이다(run → study_tick).
+  연구 폴더는 호출자 작업 영역 안이어야 한다(PAT 필요). 헤드 KooChainRun 에 study 가 없으면 koochainrun_outdated.
+  # 형제 도구
+  study_create(만들기) → study_tick(박자마다 후보를 짓고 해석을 냄) → study_status(요약) · study_result(평가 목록).
+  바깥 평가(LLM·사람)는 study_ask(후보 받기) → study_tell(평가 알리기). tick 으로 도는 연구에 ask·tell 을 섞지 않는다.
+tags: [koochainrun, study, design, optimization, mode-own]
+transport: {kind: local, shell: /bin/bash, timeout_sec: 1860}
+expose: direct
+destructive: true
+examples:
+  - title: 박자 한 번
+    args: {"study_dir": "/data/single/USER/study2"}
+  - title: 후보 둘까지만
+    args: {"study_dir": "/data/single/USER/study2", "n": 2}

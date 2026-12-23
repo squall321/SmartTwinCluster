@@ -1,0 +1,16 @@
+name: scenario_suggest_circuits
+version: 1.0.0
+summary: 모델 .k 의 파트 이름(그룹\이름·Group·CIRCUIT_·CAP_)으로 진동 회로 후보를 낸다 — 검토용, 고른 회로만 시나리오에 옮겨 적는다.
+description: |
+  모델(.k, include 를 따라간다)은 호출자 입력 영역 안. 결과는 응답에만 싣고 사용자 폴더에 쓰지 않는다.
+  고른 회로는 시나리오의 vibration_source.circuit_group.circuits 에 옮겨 적는다.
+  KooChainRun 에 suggest-circuits 가 없으면 koochainrun_outdated.
+tags: [koochainrun, scenario, helper, mode-own]
+transport: {kind: local, shell: /bin/bash, timeout_sec: 300}
+expose: catalog
+read_only: true
+examples:
+  - title: 규칙만
+    args: {"model": "/data/single/USER/model/phone.k"}
+  - title: 첫 토막까지
+    args: {"model": "/data/single/USER/model/phone.k", "token": true}

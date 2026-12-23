@@ -14,6 +14,8 @@ from job_helpers import KOOCHAINRUN
 from stmc_exec import StmcError, caller_identity, campaign_dir, check_under, find_owned_job, user_area
 
 RUN_KEY = re.compile(r"^Run_[A-Za-z0-9_]+$")
+# 명령이 처음 들어온 SmartTwinPreprocessor 판(거절 글에 싣는다). 없는 명령은 v141.
+MIN_VERSION = {"validate-scenario": "v144", "suggest-circuits": "v144", "list-vibration-sources": "v144"}
 ALIAS = re.compile(r"_DOE(\d+)_S(\d+)_")
 
 
@@ -61,7 +63,7 @@ def require(cmd: str) -> None:
         raise StmcError(f"KooChainRun 을 실행하지 못했다({KOOCHAINRUN}): {e}")
     if r.returncode != 0:
         raise StmcError(f"koochainrun_outdated — 이 헤드의 KooChainRun 에 `{cmd}` 명령이 없다"
-                        f"(SmartTwinPreprocessor v141 이상 필요). 헤드 이미지를 올린 뒤 다시 부를 것.")
+                        f"(SmartTwinPreprocessor {MIN_VERSION.get(cmd, 'v141')} 이상 필요). 헤드 이미지를 올린 뒤 다시 부를 것.")
 
 
 def run(cmd: str, argv: list[str], timeout: int) -> subprocess.CompletedProcess:

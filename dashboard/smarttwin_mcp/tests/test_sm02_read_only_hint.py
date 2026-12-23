@@ -12,7 +12,8 @@ from smarttwin_mcp.server import build_server
 
 TOOLS = Path(__file__).resolve().parent.parent / "tools"
 READ = {"catalog_search", "catalog_describe", "catalog_versions", "echo", "get_job_details", "job_status",
-        "list_recent_jobs", "recipe_list", "smarttwin_capabilities", "tool_result", "job_changes", "result_brief", "result_query", "result_compare"}
+        "list_recent_jobs", "recipe_list", "smarttwin_capabilities", "tool_result", "job_changes", "result_brief", "result_query", "result_compare",
+        "study_ask", "study_status", "study_result"}
 
 
 def _listed() -> dict:

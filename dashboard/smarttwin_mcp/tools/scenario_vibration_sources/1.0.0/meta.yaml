@@ -1,0 +1,14 @@
+name: scenario_vibration_sources
+version: 1.0.0
+summary: 진동 시나리오에 쓸 수 있는 source_type·base_curve kind·relative_mode 목록(KooChainRun 등록표).
+description: |
+  KooChainRun list-vibration-sources --json 을 부른다. 인자 없음, 아무것도 쓰지 않는다.
+tags: [koochainrun, scenario, helper, mode-own]
+transport: {kind: local, shell: /bin/bash, timeout_sec: 60}
+expose: catalog
+read_only: true
+examples:
+  - title: 목록
+    args: {}
+  - title: 목록(다시)
+    args: {}

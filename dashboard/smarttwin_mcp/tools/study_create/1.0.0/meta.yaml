@@ -1,0 +1,25 @@
+name: study_create
+version: 1.0.0
+summary: 설계 연구 만들기 — 변수·목적·제약·평가기 정의로 연구 폴더(study.json)를 만든다. 평가기의 위험 칸은 막고 시나리오는 잠근다.
+description: |
+  KooChainRun study create 를 부른다(정의는 표준 입력). 정의 꼴은 pyKooCAE docs/manual/01_KooChainRun/commands/study.md.
+  - evaluator.kind: fake(시험) · dynaforge_kcr · kmm_recipe_kcr · 없음(바깥 평가 — study_ask·study_tell).
+  - MCP 로 받지 않는 평가기 칸: kooremapper·koomeshmodifier(실행 명령)·recipes_dir·submit_args — 비우면 배포된 것을 쓴다.
+  - deck·bases 는 호출자 입력 영역 안 경로. scenario 는 경로든 객체든 읽어서 낙하 도구와 같은 잠금을 건다
+    (environment 는 서버가 ncpu·memory·time_limit·precision·partition·라이선스로 채움, 걷어 낸 칸은 scenario_dropped).
+  - kmm_recipe_kcr 는 레시피 이름과 판 번호를 꼭 적는다(판은 지우거나 고치지 않는다 — 내린 판도 그대로 읽힌다).
+  KooChainRun 이 낸 JSON 한 줄을 result 에 그대로 싣는다(고치지 않음). 오류는 result 의 {error, why, next}.
+  next_tool 은 next 를 이 MCP 도구 이름으로 바꾼 것이다(run → study_tick).
+  연구 폴더는 호출자 작업 영역 안이어야 한다(PAT 필요). 헤드 KooChainRun 에 study 가 없으면 koochainrun_outdated.
+  # 형제 도구
+  study_create(만들기) → study_tick(박자마다 후보를 짓고 해석을 냄) → study_status(요약) · study_result(평가 목록).
+  바깥 평가(LLM·사람)는 study_ask(후보 받기) → study_tell(평가 알리기). tick 으로 도는 연구에 ask·tell 을 섞지 않는다.
+tags: [koochainrun, study, design, optimization, mode-own]
+transport: {kind: local, shell: /bin/bash, timeout_sec: 300}
+expose: direct
+destructive: true
+examples:
+  - title: 시험용 fake 평가기
+    args: {"study_dir": "/data/single/USER/study1", "spec": {"study": {"variables": [{"name": "t", "owner": "pykoocae", "kind": "deck_param", "bounds": [0.3, 0.8]}], "objectives": [{"kpi": "y", "goal": "min"}], "budget": {"evals": 20}}, "evaluator": {"kind": "fake", "kpis": {"y": {"func": "branin"}}}}}
+  - title: 레시피 평가기
+    args: {"study_dir": "/data/single/USER/study2", "lstc_license_ip": "10.0.0.1", "ncpu": 16, "memory": "32G", "spec": {"study": {"variables": [{"name": "dy", "owner": "pykoocae", "kind": "deck_param", "bounds": [-0.5, 0.5]}], "objectives": [{"kpi": "max_vm", "goal": "min"}], "budget": {"evals": 30}}, "evaluator": {"kind": "kmm_recipe_kcr", "recipe": "can_rib", "version": 1, "deck": "/data/single/USER/base/deck.k", "scenario": "/data/single/USER/base/scenario.json"}}}
