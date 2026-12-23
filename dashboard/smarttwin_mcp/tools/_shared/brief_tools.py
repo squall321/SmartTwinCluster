@@ -11,7 +11,7 @@ import shlex
 import subprocess
 import sys
 
-from stmc_exec import StmcError, caller_identity, check_under, find_owned_job, user_area
+from stmc_exec import StmcError, caller_identity, check_under, find_owned_job, host_env, user_area
 
 SIF = "/opt/apptainers/SmartTwinPostprocessor.sif"
 BRIEF = "report.brief.json"
@@ -73,7 +73,7 @@ def query(command: str, *argv: str, timeout: int = 120) -> dict:
     SIF 에 brief_query 가 없으면 postprocessor_outdated 로 StmcError."""
     prefix = shlex.split(os.environ.get("STMC_BRIEF_QUERY") or
                          f"apptainer exec --no-home --bind /data {SIF} python3 -m koo_deep_report.brief_query")
-    r = subprocess.run(prefix + [command, *argv], capture_output=True, text=True, timeout=timeout)
+    r = subprocess.run(prefix + [command, *argv], capture_output=True, text=True, timeout=timeout, env=host_env())
     if "No module named koo_deep_report.brief_query" in r.stderr or "No module named koo_deep_report" in r.stderr:
         raise StmcError("postprocessor_outdated — 헤드 후처리 SIF 에 brief_query 가 없다(SmartTwinPostprocessor v57 이상 필요).")
     try:

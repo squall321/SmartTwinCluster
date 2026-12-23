@@ -11,7 +11,7 @@ import subprocess
 import sys
 
 from job_helpers import KOOCHAINRUN
-from stmc_exec import StmcError, caller_identity, campaign_dir, check_under, find_owned_job, user_area
+from stmc_exec import StmcError, caller_identity, campaign_dir, check_under, find_owned_job, host_env, user_area
 
 RUN_KEY = re.compile(r"^Run_[A-Za-z0-9_]+$")
 # 명령이 처음 들어온 SmartTwinPreprocessor 판(거절 글에 싣는다). 없는 명령은 v141.
@@ -58,7 +58,7 @@ def run_alias(c: dict) -> str | None:
 def require(cmd: str) -> None:
     """이 헤드의 KooChainRun 에 cmd 가 있는가 — 운영 헤드가 Pre v141 보다 낮으면 새 명령이 없다."""
     try:
-        r = subprocess.run([KOOCHAINRUN, cmd, "--help"], capture_output=True, text=True, timeout=60)
+        r = subprocess.run([KOOCHAINRUN, cmd, "--help"], capture_output=True, text=True, timeout=60, env=host_env())
     except OSError as e:
         raise StmcError(f"KooChainRun 을 실행하지 못했다({KOOCHAINRUN}): {e}")
     if r.returncode != 0:
@@ -68,7 +68,7 @@ def require(cmd: str) -> None:
 
 def run(cmd: str, argv: list[str], timeout: int) -> subprocess.CompletedProcess:
     require(cmd)
-    return subprocess.run([KOOCHAINRUN, cmd, *argv], capture_output=True, text=True, timeout=timeout)
+    return subprocess.run([KOOCHAINRUN, cmd, *argv], capture_output=True, text=True, timeout=timeout, env=host_env())
 
 
 def read_json(path: str, limit: int = 200_000):

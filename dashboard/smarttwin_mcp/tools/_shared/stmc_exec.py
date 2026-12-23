@@ -156,6 +156,16 @@ def backend_multipart(path: str, fields: dict, files: dict, *, timeout: int = 60
         raise StmcError(f"backend 요청 실패(POST {path}): {e}") from e
 
 
+def host_env() -> dict:
+    """MCP 호스트에서 바깥 명령(apptainer·KooChainRun)을 부를 env — 서비스 유닛의 PATH 에 /usr/local/bin(apptainer)이
+    없을 수 있다(dev 유닛이 그랬다). 빠진 표준 폴더를 뒤에 보탠다."""
+    env = dict(os.environ)
+    parts = [p for p in env.get("PATH", "").split(":") if p]
+    parts += [d for d in ("/usr/local/bin", "/usr/bin", "/bin") if d not in parts]
+    env["PATH"] = ":".join(parts)
+    return env
+
+
 def caller_identity(timeout: int = 15) -> dict:
     # SSO 꺼진 backend 는 PAT 가 아니어도 전체 권한 admin 으로 풀어 준다 — PAT 로 풀린 신원만 받는다(SM-04).
     if not _base_and_token()[1].startswith("kst_"):

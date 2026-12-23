@@ -20,7 +20,7 @@ Type=simple
 User=__SERVICE_USER__
 Group=__SERVICE_GROUP__
 WorkingDirectory=__APP_HOME__
-Environment="PATH=__APP_HOME__/venv/bin:/usr/local/slurm/bin:/usr/bin:/bin"
+Environment="PATH=__APP_HOME__/venv/bin:/usr/local/slurm/bin:/usr/local/bin:/usr/bin:/bin"
 Environment="HOME=__PROJECT_HOME__"
 Environment="PYTHONPATH=__APP_HOME__/src"
 # transport / 바인딩 — nginx /mcp 뒤 loopback 유지(보안). 외부 직노출 시 STMC_MCP_HOST=0.0.0.0.

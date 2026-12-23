@@ -17,7 +17,7 @@ import sys
 
 import scenario_builder as SB
 from job_helpers import KOOCHAINRUN
-from stmc_exec import StmcError, caller_identity, check_under, input_roots, work_roots
+from stmc_exec import StmcError, caller_identity, check_under, host_env, input_roots, work_roots
 
 KINDS = ("fake", "dynaforge_kcr", "kmm_recipe_kcr")
 EVAL_KEYS = {"kind", "kpis", "deck", "bases", "scenario", "batch", "poll_s", "timeout_h",
@@ -112,7 +112,7 @@ def recheck_study(sdir: str, user: str) -> None:
 
 def require(word: str) -> None:
     try:
-        r = subprocess.run([KOOCHAINRUN, "study", word, "--help"], capture_output=True, text=True, timeout=60)
+        r = subprocess.run([KOOCHAINRUN, "study", word, "--help"], capture_output=True, text=True, timeout=60, env=host_env())
     except OSError as e:
         raise StmcError(f"KooChainRun 을 실행하지 못했다({KOOCHAINRUN}): {e}")
     if r.returncode != 0:
@@ -123,7 +123,9 @@ def require(word: str) -> None:
 def run(word: str, argv: list[str], *, stdin: str | None = None, timeout: int = 300) -> dict:
     """KooChainRun study <word> 를 한 번 부르고 낸 JSON 한 줄을 그대로 싣는다. next 는 도구 이름으로도 준다."""
     require(word)
-    r = subprocess.run([KOOCHAINRUN, "study", word, *argv], input=stdin, capture_output=True, text=True, timeout=timeout)
+    # host_env — KooChainRun 이 호스트에 없는 KooRemapper·KMM 을 apptainer 로 부를 때(v146~) PATH 에 apptainer 가 있어야 한다
+    r = subprocess.run([KOOCHAINRUN, "study", word, *argv], input=stdin, capture_output=True, text=True, timeout=timeout,
+                       env=host_env())
     line = (r.stdout.strip().splitlines() or [""])[-1]
     try:
         res = json.loads(line)
