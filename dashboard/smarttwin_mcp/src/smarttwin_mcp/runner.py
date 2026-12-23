@@ -12,6 +12,7 @@ through the same JSON envelope (rendered via str.format_map for body_template).
 """
 from __future__ import annotations
 
+import errno
 import json
 import logging
 import os
@@ -82,6 +83,19 @@ def _run_local(entry: ToolEntry, args: dict, t: LocalTransport, extra_env: dict 
             stdout=e.stdout or "",
             stderr=f"timeout after {t.timeout_sec}s",
             parsed=None,
+            transport="local",
+            command=shlex.join(cmd),
+        )
+    except OSError as e:
+        # 인자 JSON 을 환경변수로도 넘겨서 리눅스 환경 문자열 하나 위끝(128 KiB)을 넘으면 실행 자체가 실패한다(E2BIG).
+        too_big = e.errno == errno.E2BIG
+        return RunResult(
+            ok=False,
+            exit_code=None,
+            stdout="",
+            stderr=("도구 인자 JSON 이 너무 크다 — 약 128 KiB(UTF-8) 위끝. 나눠서 부를 것." if too_big
+                    else f"도구를 실행하지 못했다: {e}"),
+            parsed={"ok": False, "reason": "args_too_large" if too_big else f"exec_failed: {e.strerror}"},
             transport="local",
             command=shlex.join(cmd),
         )
